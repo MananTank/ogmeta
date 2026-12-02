@@ -51,14 +51,13 @@ export function App(props: { defaultURLData: DocumentMetadata | null }) {
 
   return (
     <main>
-      <div className="isolate mx-auto flex h-[300px] max-w-[1200px] items-center justify-center overflow-x-clip mt-32 md:h-[440px]">
+      <div className="isolate mx-auto flex pt-60 pb-40 items-center justify-center">
         <div className="relative">
-          {/* <LogoShader className="absolute -inset-[125%] -z-10 size-[350%] max-w-none" /> */}
-          <LogoMark className="h-[160px] w-auto text-muted md:h-[240px]" />
+          <LogoMark className="h-36 w-auto text-muted" />
         </div>
       </div>
 
-      <div className="mx-auto max-w-[600px] px-6 pt-[34px] pb-16 sm:px-0 md:pt-[55px]">
+      <div className="mx-auto max-w-[600px] px-6 pb-16 sm:px-0 md:pt-[55px]">
         <h1 className="sr-only">og meta</h1>
         <div className="relative mx-auto max-w-[560px]">
           <URLInput
