@@ -153,7 +153,7 @@ export function PlatformSection(props: {
   children: React.ReactNode
 }) {
   return (
-    <article className="bg-muted/50 squircle-3xl relative min-h-[360px] md:min-h-[820px]">
+    <article className="bg-muted/50 squircle-3xl relative min-h-[360px] md:min-h-[720px]">
       <div className="flex min-h-[inherit] flex-col px-6 py-20 sm:px-14 md:py-32">
         <div className="@container/preview mx-auto my-auto flex w-full shrink-0 flex-col items-center">
           {props.children}
