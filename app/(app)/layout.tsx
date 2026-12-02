@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
+import Script from 'next/script'
 import { Analytics } from '@vercel/analytics/next'
 import { Providers } from '@/components/providers'
 import '../globals.css'
@@ -79,12 +80,15 @@ export default function RootLayout(
   props: Readonly<{ children: React.ReactNode }>
 ) {
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={`${openRunde.variable}`}
-    >
+    <html lang="en" className={`${openRunde.variable}`}>
       <head>
+        {process.env.NODE_ENV === 'development' && (
+          <Script
+            src="//unpkg.com/react-grab/dist/index.global.js"
+            crossOrigin="anonymous"
+            strategy="beforeInteractive"
+          />
+        )}
         <meta name="apple-mobile-web-app-title" content="og meta" />
       </head>
       <body className="bg-background text-foreground min-h-screen font-sans antialiased">

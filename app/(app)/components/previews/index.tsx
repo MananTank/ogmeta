@@ -11,7 +11,7 @@ import { WhatsAppPreview } from './whatsapp-preview'
 
 export function PlatformPreviews(props: PlatformPreviewsProps) {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 px-2 sm:gap-[34px] sm:px-6">
       <TwitterPreview {...props} />
       <LinkedInPreview {...props} />
       <SlackPreview {...props} />

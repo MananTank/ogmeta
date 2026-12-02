@@ -103,7 +103,7 @@ export function TwitterPreview(props: PlatformPreviewsProps) {
                 />
                 {!props.isLoading && title && (
                   <div className="absolute right-3 bottom-3 left-3 flex">
-                    <span className="inline-block max-w-full truncate rounded bg-[#3a3a3a] px-2 text-[13px] leading-[16px] text-white backdrop-blur-md @sm/preview:leading-[20px] dark:bg-black/75 dark:text-white">
+                    <span className="inline-block max-w-full truncate rounded bg-[#3a3a3a] px-2 text-[13px] leading-[16px] text-white backdrop-blur-md @sm/preview:leading-[20px]">
                       {title}
                     </span>
                   </div>

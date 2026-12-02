@@ -78,18 +78,16 @@ export function PlatformSection(props: {
   return (
     <section
       className={cn(
-        'group bg-section-card squircle-2xl mx-auto w-full max-w-5xl'
+        'bg-section-card relative mx-auto w-full max-w-[976px] rounded-[10px]'
       )}
     >
-      <div className="flex justify-center pt-8">
-        <h2 className="text-muted-foreground bg-background flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-base font-semibold tracking-tight">
-          {props.name}
-        </h2>
-      </div>
+      <h2 className="text-muted-foreground absolute inset-x-0 top-5 text-center text-[13px] leading-[18px] font-medium">
+        {props.name}
+      </h2>
 
       <div
         data-preview-viewport={viewport}
-        className="relative flex min-h-[600px] w-full flex-col overflow-hidden px-4 py-20 md:py-32"
+        className="relative flex min-h-[549px] w-full flex-col overflow-hidden px-3 py-20 sm:px-4"
       >
         <div
           className={cn(

@@ -66,7 +66,7 @@ export function FacebookPreview(props: PlatformPreviewsProps) {
 
         {/* Link Preview Card — big image, broken-image placeholder, or small (text-only) */}
         {showLinkCard && (fb || props.isLoading) && (
-          <div className="border-t dark:border-transparent">
+          <div className="border-t">
             {props.isLoading
               ? (!fb ||
                   fb.imageMode === 'large' ||
@@ -92,13 +92,13 @@ export function FacebookPreview(props: PlatformPreviewsProps) {
                     )}
                     {fb.imageMode === 'broken' && (
                       <div
-                        className="dark:bg-muted/40 aspect-[1.91/1] w-full bg-[#f2f3f5]"
+                        className="aspect-[1.91/1] w-full bg-[#f2f3f5]"
                         aria-hidden
                       />
                     )}
                   </>
                 )}
-            <div className="bg-secondary space-y-0.5 border-t px-3 py-2.5 dark:border-transparent">
+            <div className="bg-secondary space-y-0.5 border-t px-3 py-2.5">
               {props.isLoading ? (
                 <>
                   <Skeleton className="bg-border h-5 w-20" />

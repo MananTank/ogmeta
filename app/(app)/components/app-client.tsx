@@ -1,10 +1,10 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangleIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { URLInput } from '@/app/(app)/components/url-input'
 import { useURL } from '@/app/(app)/hooks/use-url'
+import { AppIcon } from '@/components/app-icon'
 import { DEFAULT_URL } from '@/lib/constants'
 import { fetchDocumentMetadata } from '@/lib/og'
 import type { DocumentMetadata } from '@/lib/og-types'
@@ -54,45 +54,44 @@ export function App(props: { defaultURLData: DocumentMetadata | null }) {
 
   return (
     <main>
-      <div className="mx-auto max-w-2xl px-6 pt-24 pb-24 md:pt-32">
+      <div className="relative isolate mx-auto mt-[34px] flex h-[300px] max-w-[1200px] items-center justify-center md:mt-[55px] md:h-[440px]">
+        <div aria-hidden className="logo-grid absolute inset-0 -z-10" />
+        <AppIcon className="logo-shadow size-[150px] md:size-[208px]" />
+      </div>
+
+      <div className="mx-auto max-w-[600px] px-6 pt-[34px] pb-16 sm:px-0 md:pt-[55px]">
         <header className="flex flex-col items-center text-center">
-          <h1 className="sr-only">og meta</h1>
-          <p className="text-foreground font-sans text-xl font-medium tracking-tight text-pretty md:text-3xl">
+          <h1 className="text-foreground text-[15px] leading-6 font-medium tracking-[-0.24px]">
+            og meta
+          </h1>
+          <p className="text-muted-foreground text-[15px] leading-6 tracking-[-0.24px]">
             Preview links on social platforms
-          </p>
-          <p className="text-muted-foreground mt-2 text-sm font-medium md:text-base">
-            Fast, Accurate, Open Source
           </p>
         </header>
 
-        <div className="h-8" />
-
-        <div className="flex w-full flex-col gap-5 sm:flex-row sm:items-start sm:gap-2.5">
-          <div className="min-w-0 flex-1">
-            <URLInput
-              debouncedUrl={url}
-              setDebouncedUrl={setUrl}
-              isURLReady={isURLReady}
-              metadata={ogQuery.data}
-              isLoading={showLoadingState}
-              isError={!!errorMessage}
-            />
-          </div>
+        <div className="relative mx-auto mt-10 max-w-[440px]">
+          <URLInput
+            debouncedUrl={url}
+            setDebouncedUrl={setUrl}
+            isURLReady={isURLReady}
+            metadata={ogQuery.data}
+            isLoading={showLoadingState}
+            isError={!!errorMessage}
+          />
           <PreviewControls
-            className="shrink-0 justify-center"
+            className="absolute top-1/2 right-1.5 hidden -translate-y-1/2 sm:inline-flex"
             viewport={previewViewport}
             onViewportChange={setPreviewViewport}
           />
-        </div>
-
-        {errorMessage && (
-          <div className="relative flex items-center justify-center">
-            <p className="text-destructive fade-in-0 border-destructive/10 animate-in bg-destructive/10 zoom-in-95 slide-in-from-top-2 absolute top-4 flex items-center gap-2 rounded-full border px-3 py-1.5 text-center text-sm font-medium duration-300">
-              <AlertTriangleIcon className="text-destructive size-3.5" />
+          {errorMessage && (
+            <p
+              role="alert"
+              className="text-destructive absolute inset-x-0 top-full pt-3 text-center text-[13px] leading-[18px] font-medium"
+            >
               {errorMessage}
             </p>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       <PlatformPreviews

@@ -10,10 +10,7 @@ export function TabsContainer(props: {
 }) {
   return (
     <div
-      className={cn(
-        'bg-muted inline-flex gap-1 rounded-full p-1',
-        props.className
-      )}
+      className={cn('inline-flex', props.className)}
       role="radiogroup"
       aria-label={props['aria-label']}
     >
@@ -39,10 +36,10 @@ export function TabButton(props: {
       variant="ghost"
       size="icon"
       className={cn(
-        'h-auto w-auto rounded-full p-2 [&_svg]:size-3',
+        'size-8 rounded-full hover:bg-transparent [&_svg]:size-3.5',
         props.selected
-          ? 'bg-secondary! text-foreground'
-          : 'text-muted-foreground hover:text-foreground hover:bg-secondary/30'
+          ? 'text-foreground'
+          : 'text-muted-foreground/60 hover:text-foreground'
       )}
       onClick={props.onClick}
     >
