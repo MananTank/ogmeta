@@ -161,10 +161,58 @@ export function PlatformSection(props: {
         </div>
       </div>
 
-      <h2 className="text-muted-foreground/70 absolute inset-x-0 top-8 text-center text-xs tracking-widest uppercase">
+      <h2 className="text-muted-foreground/70 absolute inset-x-0 top-8 text-center text-xs tracking-[0.15em] uppercase md:sr-only">
         {props.name}
       </h2>
+      <CurvedTitle name={props.name} />
     </article>
+  )
+}
+
+/** Distance from the top of the circle to the title's baseline, matching `top-8`. */
+const CURVED_TITLE_BASELINE = 44
+
+/** The section title bent along the top of the circle, shown where sections are circles. */
+function CurvedTitle(props: { name: PlatformName }) {
+  const svgRef = React.useRef<SVGSVGElement>(null)
+  const [size, setSize] = React.useState(0)
+
+  React.useLayoutEffect(() => {
+    const svg = svgRef.current
+    if (!svg) return
+    const observer = new ResizeObserver(([entry]) =>
+      setSize(entry.contentRect.width)
+    )
+    observer.observe(svg)
+    return () => observer.disconnect()
+  }, [])
+
+  const center = size / 2
+  const radius = center - CURVED_TITLE_BASELINE
+  const pathId = `platform-title-${props.name}`
+
+  return (
+    <svg
+      ref={svgRef}
+      aria-hidden
+      viewBox={`0 0 ${size} ${size}`}
+      className="pointer-events-none absolute inset-0 hidden size-full md:block"
+    >
+      {radius > 0 && (
+        <>
+          <path
+            id={pathId}
+            fill="none"
+            d={`M ${center - radius} ${center} A ${radius} ${radius} 0 0 1 ${center + radius} ${center}`}
+          />
+          <text className="fill-muted-foreground/70 text-xs tracking-[0.2em] uppercase">
+            <textPath href={`#${pathId}`} startOffset="50%" textAnchor="middle">
+              {props.name}
+            </textPath>
+          </text>
+        </>
+      )}
+    </svg>
   )
 }
 
