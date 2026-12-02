@@ -51,13 +51,19 @@ export function App(props: { defaultURLData: DocumentMetadata | null }) {
 
   return (
     <main>
-      <div className="isolate mx-auto flex pt-60 pb-40 items-center justify-center">
+
+      <div className='h-64' />
+
+      <div className="isolate mx-auto flex items-center justify-center">
         <div className="relative">
           <LogoMark className="h-36 w-auto text-muted" />
         </div>
       </div>
 
-      <div className="mx-auto max-w-[600px] px-6 pb-16 sm:px-0 md:pt-[55px]">
+      <div className='h-16' />
+
+
+      <div className="mx-auto max-w-[600px] px-6">
         <h1 className="sr-only">og meta</h1>
         <div className="relative mx-auto max-w-[560px]">
           <URLInput
@@ -78,6 +84,8 @@ export function App(props: { defaultURLData: DocumentMetadata | null }) {
           )}
         </div>
       </div>
+
+      <div className='h-32' />
 
       <PlatformPreviews
         data={ogQuery.data ?? null}
