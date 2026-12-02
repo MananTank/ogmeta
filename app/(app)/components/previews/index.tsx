@@ -11,14 +11,16 @@ import { WhatsAppPreview } from './whatsapp-preview'
 
 export function PlatformPreviews(props: PlatformPreviewsProps) {
   return (
-    <div className="flex flex-col gap-6">
-      <TwitterPreview {...props} />
-      <LinkedInPreview {...props} />
-      <SlackPreview {...props} />
-      <DiscordPreview {...props} />
-      <FacebookPreview {...props} />
-      <WhatsAppPreview {...props} />
-      <IMessagePreview {...props} />
-    </div>
+    <section aria-label="Link previews" className="px-2 sm:px-6">
+      <div className="mx-auto flex max-w-[1080px] flex-col gap-4 sm:gap-[34px]">
+        <TwitterPreview {...props} />
+        <LinkedInPreview {...props} />
+        <SlackPreview {...props} />
+        <DiscordPreview {...props} />
+        <FacebookPreview {...props} />
+        <WhatsAppPreview {...props} />
+        <IMessagePreview {...props} />
+      </div>
+    </section>
   )
 }

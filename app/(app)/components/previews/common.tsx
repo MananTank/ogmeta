@@ -2,15 +2,9 @@
 
 import * as React from 'react'
 import { ImageIcon } from 'lucide-react'
-import Avatar from 'boring-avatars'
 import { cn } from '@/lib/utils'
-import type { PreviewViewport } from '@/lib/preview-viewport'
-import { Skeleton } from '@/components/ui/skeleton'
-
-export const PARAGRAPH_1 =
-  'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.'
-export const PARAGRAPH_2 =
-  'Ut enim ad minim veniam, quis nostrud exercitation ullamco'
+import { Skeleton } from 'skullet/react'
+import type { PlatformName } from './types'
 
 export function domain(url: string) {
   try {
@@ -20,115 +14,228 @@ export function domain(url: string) {
   }
 }
 
-export const UserName = 'John Doe'
-export const UserHandle = '@johndoe'
+/** True once `src` is downloaded and decoded, or has failed to load. */
+function useImageSettled(src: string | null) {
+  const [settledSrc, setSettledSrc] = React.useState<string | null>(null)
 
-export function UserAvatar(props: { size: number }) {
-  return (
-    <Avatar
-      size={props.size}
-      name={UserName}
-      variant="marble"
-      colors={[
-        'oklch(54.6% 0.245 263)',
-        'oklch(97% 0.014 255)',
-        'oklch(80.9% 0.105 252)',
-      ]}
-    />
-  )
+  React.useEffect(() => {
+    if (!src) return
+    let ignore = false
+    const settle = () => {
+      if (!ignore) setSettledSrc(src)
+    }
+    const image = new Image()
+    image.src = src
+    image.decode().then(settle, settle)
+    return () => {
+      ignore = true
+    }
+  }, [src])
+
+  return settledSrc === src
 }
 
+/** Callers pass the size and corner radius. */
 export function OGImage(props: {
   src: string
   isValidImage: boolean
   className?: string
   isLoading?: boolean
-  skeletonClassName?: string
 }) {
-  if (props.isLoading) {
-    return <Skeleton className={cn(props.className, props.skeletonClassName)} />
-  }
-
-  if (!props.src || !props.isValidImage) {
-    return (
-      <div
-        className={cn(
-          'bg-muted items-center justify-center',
-          props.className,
-          'flex'
-        )}
-      >
-        <ImageIcon className="text-muted-foreground size-6" />
-      </div>
-    )
-  }
-
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={props.src} alt="og preview" className={props.className} />
-}
-
-export function PlatformSection(props: {
-  containerClassName?: string
-  name: string
-  children: React.ReactNode
-  previewViewport?: PreviewViewport
-}) {
-  const viewport = props.previewViewport ?? 'desktop'
+  const hasImage = Boolean(props.src && props.isValidImage)
+  const isSettled = useImageSettled(
+    hasImage && !props.isLoading ? props.src : null
+  )
+  // Skullet fades in images that are still downloading, so wait for the image
+  // before revealing it. That way the sweep runs over the image itself.
+  const showSkeleton = props.isLoading || (hasImage && !isSettled)
 
   return (
-    <section
-      className={cn(
-        'group bg-section-card squircle-2xl mx-auto w-full max-w-5xl'
-      )}
-    >
-      <div className="flex justify-center pt-8">
-        <h2 className="text-muted-foreground bg-background flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-base font-semibold tracking-tight">
-          {props.name}
-        </h2>
-      </div>
-
-      <div
-        data-preview-viewport={viewport}
-        className="relative flex min-h-[600px] w-full flex-col overflow-hidden px-4 py-20 md:py-32"
-      >
+    <Skeleton loading={showSkeleton} className="shrink-0">
+      {showSkeleton ? (
+        <div skullet-block="" className={props.className} />
+      ) : hasImage ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={props.src}
+          alt="og preview"
+          className={cn(
+            'block object-cover outline-1 -outline-offset-1 outline-black/5',
+            props.className
+          )}
+        />
+      ) : (
         <div
           className={cn(
-            '@container/preview',
-            'mx-auto flex min-h-0 w-full flex-1 flex-col items-center justify-center',
-            props.containerClassName,
-            // Below theme `container-sm` (24rem) so `@sm/preview:` stays off in mobile preview mode.
-            props.previewViewport === 'mobile' && 'max-w-[380px]'
+            'bg-muted flex items-center justify-center',
+            props.className
           )}
         >
-          {props.children}
+          <ImageIcon className="text-muted-foreground size-6" />
         </div>
-      </div>
-    </section>
+      )}
+    </Skeleton>
   )
 }
 
-export function MessageBubble(props: { text: string; isLink?: boolean }) {
-  const type = props.text.length > 20 ? 'squircle' : 'rounded-full'
+export function PreviewCard(props: {
+  className?: string
+  children: React.ReactNode
+}) {
   return (
     <div
       className={cn(
-        'bg-primary text-primary-foreground max-w-[300px] px-3.5 py-2.5 text-base leading-[1.3] font-medium',
-        type === 'squircle' && 'squircle-2xl',
-        type === 'rounded-full' && 'rounded-full'
+        'bg-card shadow-soft squircle-2xl overflow-hidden',
+        props.className
       )}
     >
-      {props.isLink ? (
-        <a
-          href={props.text}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline underline-offset-2"
-        >
-          {props.text}
-        </a>
-      ) : (
-        <p>{props.text}</p>
-      )}
+      {props.children}
     </div>
+  )
+}
+
+export function PreviewTitle(props: {
+  className?: string
+  children: React.ReactNode
+}) {
+  return (
+    <p
+      className={cn(
+        'text-foreground line-clamp-2 text-[15px] leading-5 font-medium tracking-[-0.24px] text-pretty',
+        props.className
+      )}
+    >
+      {props.children}
+    </p>
+  )
+}
+
+/** Descriptions, domains and site names. */
+export function PreviewText(props: {
+  className?: string
+  children: React.ReactNode
+}) {
+  return (
+    <p
+      className={cn(
+        'text-muted-foreground text-[13px] leading-[18px] text-pretty',
+        props.className
+      )}
+    >
+      {props.children}
+    </p>
+  )
+}
+
+/** `sample` is never shown: its lines are measured to draw the skeleton. */
+export function PreviewTextReveal(props: {
+  isLoading: boolean
+  sample: React.ReactNode
+  className?: string
+  children: React.ReactNode
+}) {
+  return (
+    <Skeleton loading={props.isLoading} className={props.className}>
+      <div className="space-y-0.5">
+        {props.isLoading ? props.sample : props.children}
+      </div>
+    </Skeleton>
+  )
+}
+
+export const SAMPLE_TITLE = 'A typical title of a linked page'
+export const SAMPLE_DESCRIPTION =
+  'A typical description of a linked page, about one line long'
+export const SAMPLE_DOMAIN = 'example.com'
+
+export function PlatformSection(props: {
+  name: PlatformName
+  children: React.ReactNode
+}) {
+  return (
+    <article className="bg-muted/50 max-md:squircle-3xl relative flex min-h-[480px] flex-col md:aspect-square md:rounded-full">
+      {/* On a circle, 15% padding keeps the previews inside its curve */}
+      <div className="flex flex-1 flex-col px-6 py-20 sm:px-14 md:p-[15%]">
+        <div className="@container/preview mx-auto my-auto flex w-full shrink-0 flex-col items-center">
+          {props.children}
+        </div>
+      </div>
+
+      <h2 className="text-muted-foreground/70 absolute inset-x-0 top-8 text-center text-xs tracking-[0.15em] uppercase md:sr-only">
+        {props.name}
+      </h2>
+      <CurvedTitle name={props.name} />
+    </article>
+  )
+}
+
+/** Distance from the top of the circle to the title's baseline, matching `top-8`. */
+const CURVED_TITLE_BASELINE = 44
+
+/** The section title bent along the top of the circle, shown where sections are circles. */
+function CurvedTitle(props: { name: PlatformName }) {
+  const svgRef = React.useRef<SVGSVGElement>(null)
+  const [size, setSize] = React.useState(0)
+
+  React.useLayoutEffect(() => {
+    const svg = svgRef.current
+    if (!svg) return
+    const observer = new ResizeObserver(([entry]) =>
+      setSize(entry.contentRect.width)
+    )
+    observer.observe(svg)
+    return () => observer.disconnect()
+  }, [])
+
+  const center = size / 2
+  const radius = center - CURVED_TITLE_BASELINE
+  const pathId = `platform-title-${props.name}`
+
+  return (
+    <svg
+      ref={svgRef}
+      aria-hidden
+      viewBox={`0 0 ${size} ${size}`}
+      className="pointer-events-none absolute inset-0 hidden size-full md:block"
+    >
+      {radius > 0 && (
+        <>
+          <path
+            id={pathId}
+            fill="none"
+            d={`M ${center - radius} ${center} A ${radius} ${radius} 0 0 1 ${center + radius} ${center}`}
+          />
+          <text className="fill-muted-foreground/70 text-xs tracking-[0.2em] uppercase">
+            <textPath href={`#${pathId}`} startOffset="50%" textAnchor="middle">
+              {props.name}
+            </textPath>
+          </text>
+        </>
+      )}
+    </svg>
+  )
+}
+
+/** What a platform shows when it has no preview for the link: just the URL. */
+export function PlainUrl(props: { url: string; isValidUrl: boolean }) {
+  if (!props.url) return null
+
+  if (!props.isValidUrl) {
+    return (
+      <p className="text-foreground max-w-full text-[15px] break-all">
+        {props.url}
+      </p>
+    )
+  }
+
+  return (
+    <a
+      className="text-foreground max-w-full text-[15px] break-all underline decoration-black/20 underline-offset-4 hover:decoration-current"
+      href={props.url}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {props.url}
+    </a>
   )
 }

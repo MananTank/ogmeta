@@ -1,0 +1,19 @@
+import { cn } from '@/lib/utils'
+
+/**
+ * A solid "og" made of circles and straight edges, with both letters at full height and width.
+ * The o touches the bowl of the g and the corner of its tail.
+ */
+export function LogoMark(props: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 31.68 16"
+      fill="currentColor"
+      aria-hidden
+      className={cn('select-none', props.className)}
+    >
+      <circle cx="8" cy="8" r="8" />
+      <path d="M31.68 0H20.8A5.12 5.12 0 0 0 20.8 10.24H15.68V16H25.92A5.76 5.76 0 0 0 31.68 10.24Z" />
+    </svg>
+  )
+}

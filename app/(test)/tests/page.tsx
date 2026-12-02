@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { CopyTestSnippetButton } from './components/copy-test-snippet-button'
 import { OG_TEST_FIXTURES } from '@/tests/og-test-fixtures'
 import { getOgTestsMetadataBase } from '@/tests/og-test-data'
-import { InspectionPanelIcon } from 'lucide-react'
+import { LogoMark } from '@/components/logo-mark'
 
 export const metadata: Metadata = {
   title: 'OG test fixtures',
@@ -21,8 +21,8 @@ export default function TestsIndexPage() {
 
   return (
     <main className="mx-auto max-w-xl px-6 pt-24 pb-32 font-sans">
-      <Link href="/" className="mb-8 block">
-        <InspectionPanelIcon className="text-muted-foreground/50 size-8" />
+      <Link href="/" aria-label="og meta home" className="mb-8 block w-fit">
+        <LogoMark className="text-foreground h-8 w-auto" />
       </Link>
       <h1 className="text-lg font-medium tracking-tight lowercase">
         OG Meta Tests

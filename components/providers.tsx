@@ -2,7 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
-import { ThemeProvider } from 'next-themes'
+import { SkulletProvider } from 'skullet/react'
 
 export function Providers(props: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -18,16 +18,10 @@ export function Providers(props: { children: React.ReactNode }) {
   )
 
   return (
-    <ThemeProvider
-      attribute="class"
-      defaultTheme="dark"
-      enableSystem={false}
-      storageKey="ogmeta-theme"
-      disableTransitionOnChange
-    >
-      <QueryClientProvider client={queryClient}>
+    <QueryClientProvider client={queryClient}>
+      <SkulletProvider mode="light" reveal="sweep">
         {props.children}
-      </QueryClientProvider>
-    </ThemeProvider>
+      </SkulletProvider>
+    </QueryClientProvider>
   )
 }

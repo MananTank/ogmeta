@@ -133,47 +133,45 @@ export function URLInput(props: {
     !props.isLoading && !props.isError && !!props.metadata?.favicon
 
   return (
-    <div className="w-full space-y-3">
-      <div className="relative">
-        {/* icon */}
-        {showFavicon ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={props.metadata?.favicon ?? ''}
-            alt=""
-            className="pointer-events-none absolute top-1/2 left-4 z-10 h-4 w-4 -translate-y-1/2 rounded-sm object-contain"
-          />
-        ) : (
-          <Icon
-            className={cn(
-              'text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 h-4 w-4 -translate-y-1/2',
-              previewsLoading && 'animate-spin'
-            )}
-          />
-        )}
-
-        <Input
-          ref={inputRef}
-          type="text"
-          value={props.isURLReady ? url : ''}
-          aria-label="URL"
-          onChange={handleInputChange}
-          onKeyDown={handleInputKeyDown}
-          placeholder={props.isURLReady ? 'Enter your URL' : ''}
-          className={
-            'placeholder:text-muted-foreground focus-visible:border-ring h-10 rounded-full border-transparent pr-4 pl-10 shadow-none focus-visible:ring-0'
-          }
+    <div className="relative w-full">
+      {/* icon */}
+      {showFavicon ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={props.metadata?.favicon ?? ''}
+          alt=""
+          className="pointer-events-none absolute top-1/2 left-4 z-10 h-4 w-4 -translate-y-1/2 rounded-sm object-contain"
         />
-
-        <UrlSuggestionsDropdown
-          containerRef={suggestionsRef}
-          visible={showSuggestions}
-          items={filteredSuggestions}
-          onSelect={handleSelectSuggestion}
-          onSuggestionKeyDown={handleSuggestionKeyDown}
-          onRemove={removeFromHistory}
+      ) : (
+        <Icon
+          className={cn(
+            'text-muted-foreground pointer-events-none absolute top-1/2 left-4 z-10 h-4 w-4 -translate-y-1/2',
+            previewsLoading && 'animate-spin'
+          )}
         />
-      </div>
+      )}
+
+      <Input
+        ref={inputRef}
+        type="text"
+        value={props.isURLReady ? url : ''}
+        aria-label="URL"
+        onChange={handleInputChange}
+        onKeyDown={handleInputKeyDown}
+        placeholder={props.isURLReady ? 'Enter your URL' : ''}
+        className={
+          'placeholder:text-muted-foreground focus-visible:border-ring h-11 rounded-[10px] border-transparent pr-4 pl-10 shadow-none focus-visible:ring-0 md:text-[15px]'
+        }
+      />
+
+      <UrlSuggestionsDropdown
+        containerRef={suggestionsRef}
+        visible={showSuggestions}
+        items={filteredSuggestions}
+        onSelect={handleSelectSuggestion}
+        onSuggestionKeyDown={handleSuggestionKeyDown}
+        onRemove={removeFromHistory}
+      />
     </div>
   )
 }
@@ -194,7 +192,7 @@ function UrlSuggestionsDropdown(props: {
   return (
     <div
       ref={containerRef}
-      className="bg-popover text-popover-foreground absolute top-full right-0 left-0 z-50 mt-2 overflow-hidden rounded-xl shadow-lg"
+      className="bg-popover text-popover-foreground absolute top-full right-0 left-0 z-50 mt-2 overflow-hidden rounded-[10px] shadow-lg"
       style={{
         display: props.visible && props.items.length > 0 ? 'block' : 'none',
       }}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#fff" />
+  <!-- Same shape as components/logo-mark.tsx, scaled by 32 and centered -->
+  <g fill="#f0f0f0" transform="translate(93.12 59)">
+    <circle cx="256" cy="256" r="256" />
+    <path d="M1013.76 0H665.6A163.84 163.84 0 0 0 665.6 327.68H501.76V512H829.44A184.32 184.32 0 0 0 1013.76 327.68Z" />
+  </g>
+</svg>

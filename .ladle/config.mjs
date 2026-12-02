@@ -4,8 +4,8 @@ export default {
   viteConfig: '.ladle/vite.config.ts',
   addons: {
     theme: {
-      enabled: true,
-      defaultState: 'dark',
+      enabled: false,
+      defaultState: 'light',
     },
   },
 }

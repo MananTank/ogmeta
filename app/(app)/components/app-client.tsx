@@ -1,22 +1,19 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangleIcon } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { URLInput } from '@/app/(app)/components/url-input'
 import { useURL } from '@/app/(app)/hooks/use-url'
+import { LogoMark } from '@/components/logo-mark'
+import { LogoShader } from '@/components/logo-shader'
 import { DEFAULT_URL } from '@/lib/constants'
 import { fetchDocumentMetadata } from '@/lib/og'
 import type { DocumentMetadata } from '@/lib/og-types'
-import type { PreviewViewport } from '@/lib/preview-viewport'
 import { isValidUrl, normalizeUrlForFetch } from '@/lib/url'
-import { PreviewControls } from './preview-controls'
 import { PlatformPreviews } from './previews/index'
 
 export function App(props: { defaultURLData: DocumentMetadata | null }) {
   const { url, setUrl, isURLReady } = useURL()
-  const [previewViewport, setPreviewViewport] =
-    useState<PreviewViewport>('desktop')
   const urlIsValid = isValidUrl(url)
   const queryEnabled = isURLReady && urlIsValid
 
@@ -54,52 +51,46 @@ export function App(props: { defaultURLData: DocumentMetadata | null }) {
 
   return (
     <main>
-      <div className="mx-auto max-w-2xl px-6 pt-24 pb-24 md:pt-32">
-        <header className="flex flex-col items-center text-center">
-          <h1 className="sr-only">og meta</h1>
-          <p className="text-foreground font-sans text-xl font-medium tracking-tight text-pretty md:text-3xl">
-            Preview links on social platforms
-          </p>
-          <p className="text-muted-foreground mt-2 text-sm font-medium md:text-base">
-            Fast, Accurate, Open Source
-          </p>
-        </header>
 
-        <div className="h-8" />
+      <div className='h-64' />
 
-        <div className="flex w-full flex-col gap-5 sm:flex-row sm:items-start sm:gap-2.5">
-          <div className="min-w-0 flex-1">
-            <URLInput
-              debouncedUrl={url}
-              setDebouncedUrl={setUrl}
-              isURLReady={isURLReady}
-              metadata={ogQuery.data}
-              isLoading={showLoadingState}
-              isError={!!errorMessage}
-            />
-          </div>
-          <PreviewControls
-            className="shrink-0 justify-center"
-            viewport={previewViewport}
-            onViewportChange={setPreviewViewport}
-          />
+      <div className="isolate mx-auto flex items-center justify-center">
+        <div className="relative">
+          <LogoMark className="h-36 w-auto text-muted" />
         </div>
+      </div>
 
-        {errorMessage && (
-          <div className="relative flex items-center justify-center">
-            <p className="text-destructive fade-in-0 border-destructive/10 animate-in bg-destructive/10 zoom-in-95 slide-in-from-top-2 absolute top-4 flex items-center gap-2 rounded-full border px-3 py-1.5 text-center text-sm font-medium duration-300">
-              <AlertTriangleIcon className="text-destructive size-3.5" />
+      <div className='h-16' />
+
+
+      <div className="mx-auto max-w-[600px] px-6">
+        <h1 className="sr-only">og meta</h1>
+        <div className="relative mx-auto max-w-[560px]">
+          <URLInput
+            debouncedUrl={url}
+            setDebouncedUrl={setUrl}
+            isURLReady={isURLReady}
+            metadata={ogQuery.data}
+            isLoading={showLoadingState}
+            isError={!!errorMessage}
+          />
+          {errorMessage && (
+            <p
+              role="alert"
+              className="text-destructive absolute inset-x-0 top-full pt-3 text-center text-[13px] leading-[18px] font-medium"
+            >
               {errorMessage}
             </p>
-          </div>
-        )}
+          )}
+        </div>
       </div>
+
+      <div className='h-32' />
 
       <PlatformPreviews
         data={ogQuery.data ?? null}
         isLoading={showLoadingState}
         isError={isURLReady && !!ogQuery.error}
-        previewViewport={previewViewport}
         urlInput={normalizedUrl}
         isValidUrl={urlIsValid}
         isURLReady={isURLReady}

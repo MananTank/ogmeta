@@ -1,18 +1,17 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
-@custom-variant dark (&:is(.dark *));
-
 :root {
-  --light-border: oklch(0.86 0 0);
-  --dark-border: hsl(0deg 0% 18%);
-}
-
-:root {
-  --background: oklch(0.92 0 0);
+  /* "only" also opts out of browsers' automatic dark mode */
+  color-scheme: only light;
+  /* Image width in every preview with a large image. cqw is the preview container;
+     16px is the widest frame around an image. */
+  --og-image-width: min(640px, calc(100cqw - 16px));
+  /* LinkedIn's card and Twitter's small card, which have a small image */
+  --small-image-card-width: min(820px, calc(100cqw - 16px));
+  --background: oklch(1 0 0);
   --foreground: oklch(0.18 0.01 286);
   --card: oklch(100% 0 0);
-  --section-card: oklch(0.97 0 0);
   --card-foreground: oklch(0.18 0.01 286);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.18 0.01 286);
@@ -20,70 +19,29 @@
   --primary-foreground: oklch(0.99 0 0);
   --secondary: oklch(100% 0 0);
   --secondary-foreground: oklch(0.22 0.02 286);
-  --muted: oklch(0.863 0 0);
+  --muted: oklch(0.955 0 0);
   --muted-foreground: oklch(0.5 0 0);
   --accent: oklch(0.95 0 0 / 1);
   --accent-foreground: oklch(0.22 0.02 286);
   --destructive: oklch(0.55 0.2 25);
   --destructive-foreground: oklch(0.99 0 0);
-  --border: var(--light-border);
-  --input: oklch(0.863 0 0);
+  --border: oklch(0.92 0 0);
+  --input: oklch(0.97 0 0);
   --ring: hsl(0deg 0% 75%);
   --radius: 0.5rem;
-  --link: oklch(0.45 0.14 255);
-  --scrollbar-track: transparent;
-  --scrollbar-thumb: color-mix(
-    in oklch,
-    var(--muted-foreground) 38%,
-    transparent
-  );
-  --scrollbar-thumb-hover: color-mix(
-    in oklch,
-    var(--muted-foreground) 58%,
-    transparent
-  );
-}
-
-.dark {
-  --background: #171717;
-  --foreground: oklch(0.95 0 0);
-  --card: #262626;
-  --section-card: oklch(0.13 0 0);
-  --card-foreground: oklch(0.95 0 0);
-  --popover: #262626;
-  --popover-foreground: oklch(0.95 0 0);
-  --primary: oklch(0.95 0 0);
-  --primary-foreground: oklch(0.13 0 0);
-  --secondary: oklch(0.18 0 0);
-  --secondary-foreground: oklch(0.95 0 0);
-  --muted: #262626;
-  --muted-foreground: oklch(0.6 0 0);
-  --accent: hsl(0deg 0% 20%);
-  --accent-foreground: oklch(0.95 0 0);
-  --destructive: oklch(0.65 0.22 25);
-  --destructive-foreground: oklch(0.95 0 0);
-  --border: var(--dark-border);
-  --input: #262626;
-  --ring: oklch(0.302 0 0);
-  --link: oklch(0.65 0.15 255);
-  --scrollbar-thumb: color-mix(
-    in oklch,
-    var(--muted-foreground) 42%,
-    transparent
-  );
-  --scrollbar-thumb-hover: color-mix(
-    in oklch,
-    var(--muted-foreground) 62%,
-    transparent
-  );
 }
 
 @theme inline {
-  --font-sans: var(--font-open-runde), system-ui, sans-serif;
+  --shadow-soft:
+    0 0 0 1px rgb(0 0 0 / 0.04), 0 1px 2px rgb(0 0 0 / 0.03),
+    0 8px 24px rgb(0 0 0 / 0.04);
+  --shadow-float:
+    0 0 0 1px rgb(0 0 0 / 0.05), 0 8px 24px -6px rgb(0 0 0 / 0.06),
+    0 32px 64px -12px rgb(0 0 0 / 0.14);
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
-  --color-section-card: var(--section-card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
@@ -100,162 +58,20 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-link: var(--link);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-.twitter {
-  --border: var(--light-border);
-  --foreground: #0f1419;
-  --muted-foreground: #536471;
-  --secondary: #f8f9f9;
-  --link: #1d9bf0;
-  --card: white;
-}
-
-html.dark .twitter {
-  --border: var(--dark-border);
-  --foreground: oklch(0.95 0 0);
-  --muted-foreground: oklch(0.6 0 0);
-  --secondary: #16181c;
-  --card: black;
-  --link: rgb(29, 155, 240);
-}
-
-.linkedin {
-  --card: #ffffff;
-  --foreground: #191919;
-  --muted-foreground: #666666;
-  --border: #e8e8e8;
-  --link: #0a66c2;
-}
-
-html.dark .linkedin {
-  --card: #1b1f23;
-  --foreground: #e9e9ea;
-  --muted-foreground: #a3a6a7;
-  --border: #373a3d;
-  --link: #71b7fb;
-}
-
-.facebook {
-  --background: #f0f2f5;
-  --card: #ffffff;
-  --foreground: #050505;
-  --muted-foreground: #65676b;
-  --border: #ced0d4;
-  --secondary: #f0f2f5;
-  --link: #1877f2;
-}
-
-html.dark .facebook {
-  --background: #1c1c1d;
-  --card: #242728;
-  --foreground: #e2e5e9;
-  --muted-foreground: #b0b3b8;
-  --secondary: #333334;
-  --border: #3e4042;
-  --link: #5aa7ff;
-}
-
-.discord {
-  --card: #ffffff;
-  --foreground: #2e2e34;
-  --muted-foreground: #70717a;
-  --border: #d9d9dc;
-  --link: #006dd4;
-}
-
-html.dark .discord {
-  --card: #131416;
-  --foreground: #dcdcdf;
-  --muted-foreground: #dcdcdf;
-  --border: #333337;
-  --link: #4e96ee;
-}
-
-.slack {
-  --foreground: #1d1c1d;
-  --muted-foreground: #616061;
-  --border: #dddddd;
-  --link: #1064a3;
-  --accent: #dddddd;
-}
-
-html.dark .slack {
-  --foreground: #d1d2d3;
-  --muted-foreground: #ababad;
-  --border: #36373b;
-  --accent: hsl(228deg 4.42% 14%);
-  --link: #2aa5ce;
-}
-
-.imessage {
-  --card: #ffffff;
-  --card-foreground: #000000;
-  --foreground: #000000;
-  --muted-foreground: #8e8e93;
-  --border: #d1d1d6;
-  --link: #007aff;
-  --primary: #e9e9eb;
-  --primary-foreground: #000000;
-}
-
-html.dark .imessage {
-  --card: #e9e9eb;
-  --card-foreground: #171717;
-  --border: #d1d1d6;
-  --foreground: #ffffff;
-  --muted-foreground: #7f7f7f;
-  --link: #007aff;
-  --primary: #262626;
-  --primary-foreground: #ffffff;
-}
-
-.whatsapp {
-  --card: #ffffff;
-  --foreground: #111b21;
-  --muted-foreground: #667781;
-  --border: #d1d7db;
-  --secondary: #d9fdd3;
-  --link: #027eb5;
-}
-
-html.dark .whatsapp {
-  --card: #242626;
-  --foreground: #fafafa;
-  --muted-foreground: #898a8a;
-  --border: #222222;
-  --secondary: #005c4b;
-  --link: #22bf63;
-}
-
 @layer base {
   * {
     @apply border-border outline-ring/50;
-    scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    scrollbar-width: none;
   }
 
   *::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-
-  *::-webkit-scrollbar-track {
-    background: var(--scrollbar-track);
-  }
-
-  *::-webkit-scrollbar-thumb {
-    background-color: var(--scrollbar-thumb);
-    border-radius: 9999px;
-  }
-
-  *::-webkit-scrollbar-thumb:hover {
-    background-color: var(--scrollbar-thumb-hover);
+    display: none;
   }
 
   body {
@@ -263,21 +79,18 @@ html.dark .whatsapp {
   }
 }
 
-.squircle-2xl {
+@utility squircle-2xl {
   corner-shape: squircle;
   border-radius: 1rem;
-}
-
-.squircle-3xl {
-  corner-shape: squircle;
-  border-radius: 1.5rem;
-}
-
-@supports (corner-shape: squircle) {
-  .squircle-2xl {
+  @supports (corner-shape: squircle) {
     border-radius: 2rem;
   }
-  .squircle-3xl {
+}
+
+@utility squircle-3xl {
+  corner-shape: squircle;
+  border-radius: 1.5rem;
+  @supports (corner-shape: squircle) {
     border-radius: 3rem;
   }
 }
