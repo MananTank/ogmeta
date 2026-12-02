@@ -85,7 +85,7 @@ export function PreviewCard(props: {
   return (
     <div
       className={cn(
-        'bg-card shadow-soft overflow-hidden rounded-2xl',
+        'bg-card shadow-soft squircle-2xl overflow-hidden',
         props.className
       )}
     >
@@ -153,14 +153,14 @@ export function PlatformSection(props: {
   children: React.ReactNode
 }) {
   return (
-    <article className="bg-muted/50 relative min-h-[360px] rounded-[20px] md:min-h-[820px]">
+    <article className="bg-muted/50 squircle-3xl relative min-h-[360px] md:min-h-[820px]">
       <div className="flex min-h-[inherit] flex-col px-6 py-20 sm:px-14 md:py-32">
         <div className="@container/preview mx-auto my-auto flex w-full shrink-0 flex-col items-center">
           {props.children}
         </div>
       </div>
 
-      <h2 className="text-muted-foreground absolute inset-x-0 bottom-5 text-center text-[13px] leading-[18px]">
+      <h2 className="text-muted-foreground/70 absolute inset-x-0 bottom-8 text-center text-xs tracking-widest uppercase">
         {props.name}
       </h2>
     </article>

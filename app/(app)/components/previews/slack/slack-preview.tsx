@@ -72,7 +72,7 @@ export function SlackPreview(props: PlatformPreviewsProps) {
         <PreviewCard className="w-[calc(var(--og-image-width)+16px)] p-2">
           <PreviewTextReveal
             isLoading={props.isLoading}
-            className="px-2 pt-1.5 pb-2"
+            className="px-3 pt-2.5 pb-4"
             sample={
               <>
                 <PreviewTitle>{SAMPLE_TITLE}</PreviewTitle>

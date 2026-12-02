@@ -11,7 +11,6 @@ import {
   PreviewTextReveal,
   PreviewTitle,
   SAMPLE_DESCRIPTION,
-  SAMPLE_DOMAIN,
   SAMPLE_TITLE,
 } from '../common'
 import type { PlatformPreviewsProps } from '../types'
@@ -53,10 +52,9 @@ export function DiscordPreview(props: PlatformPreviewsProps) {
         <PreviewCard className="w-[calc(var(--og-image-width)+16px)] p-2">
           <PreviewTextReveal
             isLoading={props.isLoading}
-            className="px-2 pt-1.5 pb-2"
+            className="px-3 pt-2.5 pb-4"
             sample={
               <>
-                <PreviewText>{SAMPLE_DOMAIN}</PreviewText>
                 <PreviewTitle>{SAMPLE_TITLE}</PreviewTitle>
                 <PreviewText>{SAMPLE_DESCRIPTION}</PreviewText>
               </>
