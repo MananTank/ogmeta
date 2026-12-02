@@ -10,7 +10,6 @@
   --background: oklch(1 0 0);
   --foreground: oklch(0.18 0.01 286);
   --card: oklch(100% 0 0);
-  --grid-line: oklch(0.97 0 0);
   --card-foreground: oklch(0.18 0.01 286);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.18 0.01 286);
@@ -102,15 +101,6 @@
   body {
     @apply bg-background text-foreground;
   }
-}
-
-.logo-grid {
-  background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 80px 80px;
-  background-position: center;
-  mask-image: radial-gradient(closest-side, black 44%, transparent);
 }
 
 .squircle-2xl {
