@@ -65,7 +65,7 @@ export function SlackPreview(props: PlatformPreviewsProps) {
     (props.isLoading || showSmallUnfurl || showRichUnfurl)
 
   return (
-    <PlatformSection name="Slack" previewViewport={props.previewViewport}>
+    <PlatformSection name="Slack">
       {!showEmbed && <PlainUrl url={url} isValidUrl={props.isValidUrl} />}
 
       {showEmbed && (

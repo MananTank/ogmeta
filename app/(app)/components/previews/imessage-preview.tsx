@@ -23,7 +23,7 @@ export function IMessagePreview(props: PlatformPreviewsProps) {
     (props.isLoading || (og?.image && og.isValidImage))
 
   return (
-    <PlatformSection name="Messages" previewViewport={props.previewViewport}>
+    <PlatformSection name="Messages">
       {!showPreview && <PlainUrl url={url} isValidUrl={props.isValidUrl} />}
 
       {showPreview && (

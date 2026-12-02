@@ -3,7 +3,6 @@
 import * as React from 'react'
 import { ImageIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { PreviewViewport } from '@/lib/preview-viewport'
 import { Skeleton } from 'skullet/react'
 import { PlatformIcon, type PlatformName } from './platform-icon'
 
@@ -152,40 +151,22 @@ export const SAMPLE_DOMAIN = 'example.com'
 export function PlatformSection(props: {
   name: PlatformName
   children: React.ReactNode
-  previewViewport?: PreviewViewport
 }) {
-  const viewport = props.previewViewport ?? 'desktop'
-
   return (
-    <section className="relative mx-auto w-full max-w-[976px]">
+    <article className="group relative min-h-[280px] md:min-h-[700px]">
       <h2 className="sr-only">{props.name}</h2>
 
-      {/* Outer radius = inner 16px + 4px padding + 1px border */}
-      <div className="h-[700px] rounded-[21px] border border-black/[0.06] p-1">
-        <div
-          data-preview-viewport={viewport}
-          className="bg-section-card relative h-full overflow-hidden rounded-2xl border border-black/[0.06]"
-        >
-          {/* Long descriptions scroll so every section keeps the same height */}
-          <div className="flex h-full flex-col overflow-y-auto px-3 py-16 sm:px-4 lg:py-6">
-            <div
-              className={cn(
-                '@container/preview',
-                'mx-auto my-auto flex w-full shrink-0 flex-col items-center',
-                // Below theme `container-sm` (24rem) so `@sm/preview:` stays off in mobile preview mode.
-                props.previewViewport === 'mobile' && 'max-w-[380px]'
-              )}
-            >
-              {props.children}
-            </div>
-          </div>
-
-          <div className="bg-background shadow-soft text-muted-foreground absolute top-4 right-4 flex size-9 items-center justify-center rounded-full">
-            <PlatformIcon name={props.name} className="size-4" />
-          </div>
+      <div className="flex min-h-[inherit] flex-col px-6 py-12 sm:px-14">
+        <div className="@container/preview mx-auto my-auto flex w-full shrink-0 flex-col items-center">
+          {props.children}
         </div>
       </div>
-    </section>
+
+      {/* Touch screens can't hover, so the icon stays visible there */}
+      <div className="bg-background shadow-soft text-muted-foreground pointer-events-none absolute top-3 right-3 flex size-8 items-center justify-center rounded-full transition-opacity duration-150 ease-out [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100">
+        <PlatformIcon name={props.name} className="size-3.5" />
+      </div>
+    </article>
   )
 }
 

@@ -160,7 +160,7 @@ export function URLInput(props: {
         onKeyDown={handleInputKeyDown}
         placeholder={props.isURLReady ? 'Enter your URL' : ''}
         className={
-          'placeholder:text-muted-foreground focus-visible:border-ring h-11 rounded-[10px] border-transparent pr-4 pl-10 shadow-none focus-visible:ring-0 sm:pr-20 md:text-[15px]'
+          'placeholder:text-muted-foreground focus-visible:border-ring h-11 rounded-[10px] border-transparent pr-4 pl-10 shadow-none focus-visible:ring-0 md:text-[15px]'
         }
       />
 

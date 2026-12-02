@@ -22,7 +22,7 @@ export function WhatsAppPreview(props: PlatformPreviewsProps) {
     (props.isLoading || (og?.image && og.isValidImage))
 
   return (
-    <PlatformSection name="WhatsApp" previewViewport={props.previewViewport}>
+    <PlatformSection name="WhatsApp">
       {!showPreview && <PlainUrl url={url} isValidUrl={props.isValidUrl} />}
 
       {showPreview && (

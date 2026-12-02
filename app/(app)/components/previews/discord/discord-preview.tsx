@@ -46,7 +46,7 @@ export function DiscordPreview(props: PlatformPreviewsProps) {
     (props.isLoading || showSmallUnfurl || showRichUnfurl)
 
   return (
-    <PlatformSection name="Discord" previewViewport={props.previewViewport}>
+    <PlatformSection name="Discord">
       {!showEmbed && <PlainUrl url={url} isValidUrl={props.isValidUrl} />}
 
       {showEmbed && (

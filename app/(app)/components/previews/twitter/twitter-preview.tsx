@@ -55,7 +55,7 @@ export function TwitterPreview(props: PlatformPreviewsProps) {
     (props.isLoading || hasLargeSummaryLargeImageCard) && showPreview
 
   return (
-    <PlatformSection name="Twitter" previewViewport={props.previewViewport}>
+    <PlatformSection name="Twitter">
       {!showPreview && <PlainUrl url={url} isValidUrl={props.isValidUrl} />}
 
       {showLargePreview && (

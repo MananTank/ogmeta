@@ -1,22 +1,18 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { URLInput } from '@/app/(app)/components/url-input'
 import { useURL } from '@/app/(app)/hooks/use-url'
 import { AppIcon } from '@/components/app-icon'
 import { DEFAULT_URL } from '@/lib/constants'
 import { fetchDocumentMetadata } from '@/lib/og'
 import type { DocumentMetadata } from '@/lib/og-types'
-import type { PreviewViewport } from '@/lib/preview-viewport'
 import { isValidUrl, normalizeUrlForFetch } from '@/lib/url'
-import { PreviewControls } from './preview-controls'
 import { PlatformPreviews } from './previews/index'
 
 export function App(props: { defaultURLData: DocumentMetadata | null }) {
   const { url, setUrl, isURLReady } = useURL()
-  const [previewViewport, setPreviewViewport] =
-    useState<PreviewViewport>('desktop')
   const urlIsValid = isValidUrl(url)
   const queryEnabled = isURLReady && urlIsValid
 
@@ -70,11 +66,6 @@ export function App(props: { defaultURLData: DocumentMetadata | null }) {
             isLoading={showLoadingState}
             isError={!!errorMessage}
           />
-          <PreviewControls
-            className="absolute top-1/2 right-1.5 hidden -translate-y-1/2 sm:inline-flex"
-            viewport={previewViewport}
-            onViewportChange={setPreviewViewport}
-          />
           {errorMessage && (
             <p
               role="alert"
@@ -90,7 +81,6 @@ export function App(props: { defaultURLData: DocumentMetadata | null }) {
         data={ogQuery.data ?? null}
         isLoading={showLoadingState}
         isError={isURLReady && !!ogQuery.error}
-        previewViewport={previewViewport}
         urlInput={normalizedUrl}
         isValidUrl={urlIsValid}
         isURLReady={isURLReady}

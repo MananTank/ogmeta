@@ -23,7 +23,7 @@ export function LinkedInPreview(props: PlatformPreviewsProps) {
     props.isValidUrl && !props.isError && (props.isLoading || props.data)
 
   return (
-    <PlatformSection name="LinkedIn" previewViewport={props.previewViewport}>
+    <PlatformSection name="LinkedIn">
       {!showLinkCard && <PlainUrl url={url} isValidUrl={props.isValidUrl} />}
 
       {showLinkCard && (

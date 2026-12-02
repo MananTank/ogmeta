@@ -6,11 +6,10 @@
   color-scheme: only light;
   /* Image width in every preview except LinkedIn and Twitter's small card. cqw is
      the preview container; 16px is the widest frame around an image. */
-  --og-image-width: min(640px, calc(100cqw - 16px));
+  --og-image-width: min(820px, calc(100cqw - 16px));
   --background: oklch(1 0 0);
   --foreground: oklch(0.18 0.01 286);
   --card: oklch(100% 0 0);
-  --section-card: oklch(0.955 0 0);
   --grid-line: oklch(0.97 0 0);
   --card-foreground: oklch(0.18 0.01 286);
   --popover: oklch(1 0 0);
@@ -53,7 +52,6 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
-  --color-section-card: var(--section-card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);

@@ -23,7 +23,7 @@ export function FacebookPreview(props: PlatformPreviewsProps) {
   const fb = props.data ? effectiveFacebookPreview(props.data) : null
 
   return (
-    <PlatformSection name="Facebook" previewViewport={props.previewViewport}>
+    <PlatformSection name="Facebook">
       {!showLinkCard && <PlainUrl url={url} isValidUrl={props.isValidUrl} />}
 
       {showLinkCard && (
@@ -53,7 +53,7 @@ export function FacebookPreview(props: PlatformPreviewsProps) {
                 <PreviewText className="truncate">{domain(url)}</PreviewText>
                 <PreviewTitle>{fb.title || domain(url)}</PreviewTitle>
                 {fb.description ? (
-                  <PreviewText className="line-clamp-1 @sm/preview:hidden">
+                  <PreviewText className="line-clamp-1 sm:hidden">
                     {fb.description}
                   </PreviewText>
                 ) : null}
