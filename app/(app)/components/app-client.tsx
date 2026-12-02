@@ -57,7 +57,7 @@ export function App(props: { defaultURLData: DocumentMetadata | null }) {
 
       <div className="mx-auto max-w-[600px] px-6 pt-[34px] pb-16 sm:px-0 md:pt-[55px]">
         <h1 className="sr-only">og meta</h1>
-        <div className="relative mx-auto max-w-[440px]">
+        <div className="relative mx-auto max-w-[560px]">
           <URLInput
             debouncedUrl={url}
             setDebouncedUrl={setUrl}

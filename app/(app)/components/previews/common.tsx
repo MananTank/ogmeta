@@ -153,7 +153,7 @@ export function PlatformSection(props: {
   children: React.ReactNode
 }) {
   return (
-    <article className="group relative min-h-[280px] md:min-h-[700px]">
+    <article className="group bg-muted/50 relative min-h-[280px] rounded-[20px] md:min-h-[700px]">
       <h2 className="sr-only">{props.name}</h2>
 
       <div className="flex min-h-[inherit] flex-col px-6 py-12 sm:px-14">

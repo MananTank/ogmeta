@@ -12,7 +12,7 @@ import { WhatsAppPreview } from './whatsapp-preview'
 export function PlatformPreviews(props: PlatformPreviewsProps) {
   return (
     <section aria-label="Link previews" className="px-2 sm:px-6">
-      <div className="bg-muted/50 mx-auto max-w-[1440px] divide-y overflow-hidden rounded-2xl border">
+      <div className="mx-auto flex max-w-[1080px] flex-col gap-4 sm:gap-[34px]">
         <TwitterPreview {...props} />
         <LinkedInPreview {...props} />
         <SlackPreview {...props} />
