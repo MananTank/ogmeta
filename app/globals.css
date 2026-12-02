@@ -4,10 +4,14 @@
 :root {
   /* "only" also opts out of browsers' automatic dark mode */
   color-scheme: only light;
+  /* Shared by every preview except LinkedIn. cqw is the preview container;
+     30px is the widest frame around an image (Discord's padding + borders). */
+  --og-image-width: min(480px, calc(100cqw - 30px));
   --background: oklch(1 0 0);
   --foreground: oklch(0.18 0.01 286);
   --card: oklch(100% 0 0);
-  --section-card: oklch(0.97 0 0);
+  --section-card: oklch(0.955 0 0);
+  --grid-line: oklch(0.97 0 0);
   --card-foreground: oklch(0.18 0.01 286);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.18 0.01 286);
@@ -15,14 +19,14 @@
   --primary-foreground: oklch(0.99 0 0);
   --secondary: oklch(100% 0 0);
   --secondary-foreground: oklch(0.22 0.02 286);
-  --muted: oklch(0.863 0 0);
+  --muted: oklch(0.955 0 0);
   --muted-foreground: oklch(0.5 0 0);
   --accent: oklch(0.95 0 0 / 1);
   --accent-foreground: oklch(0.22 0.02 286);
   --destructive: oklch(0.55 0.2 25);
   --destructive-foreground: oklch(0.99 0 0);
-  --border: oklch(0.86 0 0);
-  --input: var(--section-card);
+  --border: oklch(0.92 0 0);
+  --input: oklch(0.97 0 0);
   --ring: hsl(0deg 0% 75%);
   --radius: 0.5rem;
   --link: oklch(0.45 0.14 255);
@@ -40,6 +44,9 @@
 }
 
 @theme inline {
+  --shadow-soft:
+    0 0 0 1px rgb(0 0 0 / 0.04), 0 1px 2px rgb(0 0 0 / 0.03),
+    0 8px 24px rgb(0 0 0 / 0.04);
   --font-sans: var(--font-open-runde), system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -69,7 +76,7 @@
 }
 
 .twitter {
-  --border: oklch(0.86 0 0);
+  --border: #d5dde1;
   --foreground: #0f1419;
   --muted-foreground: #536471;
   --secondary: #f8f9f9;
@@ -81,7 +88,7 @@
   --card: #ffffff;
   --foreground: #191919;
   --muted-foreground: #666666;
-  --border: #e8e8e8;
+  --border: #ededed;
   --link: #0a66c2;
 }
 
@@ -90,8 +97,8 @@
   --card: #ffffff;
   --foreground: #050505;
   --muted-foreground: #65676b;
-  --border: #ced0d4;
-  --secondary: #f0f2f5;
+  --border: #dcdfe3;
+  --secondary: #f6f7f9;
   --link: #1877f2;
 }
 
@@ -99,14 +106,14 @@
   --card: #ffffff;
   --foreground: #2e2e34;
   --muted-foreground: #70717a;
-  --border: #d9d9dc;
+  --border: #e6e6e9;
   --link: #006dd4;
 }
 
 .slack {
   --foreground: #1d1c1d;
   --muted-foreground: #616061;
-  --border: #dddddd;
+  --border: #d6d6d6;
   --link: #1064a3;
   --accent: #dddddd;
 }
@@ -116,18 +123,18 @@
   --card-foreground: #000000;
   --foreground: #000000;
   --muted-foreground: #8e8e93;
-  --border: #d1d1d6;
+  --border: #e5e5ea;
   --link: #007aff;
   --primary: #e9e9eb;
   --primary-foreground: #000000;
 }
 
 .whatsapp {
-  --background: oklch(0.92 0 0);
+  --background: oklch(0.95 0 0);
   --card: #ffffff;
   --foreground: #111b21;
   --muted-foreground: #667781;
-  --border: #d1d7db;
+  --border: #e4e8ea;
   --secondary: #d9fdd3;
   --link: #027eb5;
 }
@@ -164,8 +171,8 @@
 
 .logo-grid {
   background-image:
-    linear-gradient(var(--section-card) 1px, transparent 1px),
-    linear-gradient(90deg, var(--section-card) 1px, transparent 1px);
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 80px 80px;
   background-position: center;
   mask-image: radial-gradient(closest-side, black 44%, transparent);

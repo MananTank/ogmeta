@@ -1,24 +1,8 @@
 'use client'
 
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  OGImage,
-  PARAGRAPH_1,
-  PARAGRAPH_2,
-  PlatformSection,
-  UserAvatar,
-  UserHandle,
-  UserName,
-  domain,
-} from '../common'
-import {
-  TwitterReplyIcon,
-  TwitterRetweetIcon,
-  TwitterLikeIcon,
-  TwitterViewsIcon,
-  TwitterBookmarkIcon,
-  TwitterBrokenImageIcon,
-} from './icons'
+import { OGImage, PlainUrl, PlatformSection, domain } from '../common'
+import { TwitterBrokenImageIcon } from './icons'
 import type { PlatformPreviewsProps } from '../types'
 import { effectiveTwitterPreview } from './utils'
 
@@ -69,91 +53,49 @@ export function TwitterPreview(props: PlatformPreviewsProps) {
       containerClassName="twitter"
       previewViewport={props.previewViewport}
     >
-      <div className="flex max-w-[566px] gap-3">
-        <div className="shrink-0">
-          <UserAvatar size={40} />
-        </div>
+      {!showPreview && <PlainUrl url={url} isValidUrl={props.isValidUrl} />}
 
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5 text-[15px]">
-            <span className="text-foreground font-bold">{UserName}</span>
-            <span className="text-muted-foreground">{UserHandle}</span>
-            <span className="text-muted-foreground">·</span>
-            <span className="text-muted-foreground">2h</span>
-          </div>
-
-          <div className="text-foreground mt-1 space-y-3 text-[13px] leading-snug @sm/preview:space-y-4 @sm/preview:text-[15px]">
-            <p>{PARAGRAPH_1}</p>
-            <p>{PARAGRAPH_2}</p>
-
-            {!showPreview && (
-              <p className={props.isValidUrl ? 'text-link' : ''}>{url}</p>
+      {showLargePreview && (
+        <div className="w-[calc(var(--og-image-width)+2px)]">
+          <div className="relative overflow-hidden rounded-2xl border">
+            <OGImage
+              src={image}
+              isValidImage={isValidImage}
+              className="block aspect-[1.91/1] h-auto w-full object-cover"
+              isLoading={props.isLoading}
+              skeletonClassName="bg-border"
+            />
+            {!props.isLoading && title && (
+              <div className="absolute right-3 bottom-3 left-3 flex">
+                <span className="inline-block max-w-full truncate rounded bg-[#3a3a3a] px-2 text-[13px] leading-[16px] text-white backdrop-blur-md @sm/preview:leading-[20px]">
+                  {title}
+                </span>
+              </div>
             )}
           </div>
-
-          {showLargePreview && (
-            <div className="mt-3">
-              <div className="relative overflow-hidden rounded-2xl border">
-                <OGImage
-                  src={image}
-                  isValidImage={isValidImage}
-                  className="block aspect-[1.91/1] h-auto w-full object-cover"
-                  isLoading={props.isLoading}
-                  skeletonClassName="bg-border"
-                />
-                {!props.isLoading && title && (
-                  <div className="absolute right-3 bottom-3 left-3 flex">
-                    <span className="inline-block max-w-full truncate rounded bg-[#3a3a3a] px-2 text-[13px] leading-[16px] text-white backdrop-blur-md @sm/preview:leading-[20px]">
-                      {title}
-                    </span>
-                  </div>
-                )}
-              </div>
-              <div className="mt-0.5">
-                {!props.isURLReady ? (
-                  <Skeleton className="bg-border h-5 w-28" />
-                ) : (
-                  <p className="text-muted-foreground text-[13px]">
-                    From {domain(url)}
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
-
-          {(hasCompactCard || hasSummaryCard) && showPreview && (
-            <TwitterSmallPreview
-              image={image}
-              isValidImage={isValidImage}
-              isLoading={props.isLoading}
-              url={url}
-              title={title}
-              description={description}
-            />
-          )}
-
-          <div className="text-muted-foreground mt-3 flex items-center justify-between">
-            <ActionButton icon={TwitterReplyIcon} label="24" />
-            <ActionButton icon={TwitterRetweetIcon} label="8" />
-            <ActionButton icon={TwitterLikeIcon} label="142" />
-            <ActionButton icon={TwitterViewsIcon} label="12.4K" />
-            <ActionButton icon={TwitterBookmarkIcon} label={undefined} />
+          <div className="mt-0.5">
+            {!props.isURLReady ? (
+              <Skeleton className="bg-border h-5 w-28" />
+            ) : (
+              <p className="text-muted-foreground text-[13px]">
+                From {domain(url)}
+              </p>
+            )}
           </div>
         </div>
-      </div>
-    </PlatformSection>
-  )
-}
+      )}
 
-function ActionButton(props: {
-  icon: React.FC<{ className?: string }>
-  label: string | undefined
-}) {
-  return (
-    <button className="flex items-center gap-1.5">
-      <props.icon className="size-[19px]" />
-      {props.label && <span className="text-[13px]">{props.label}</span>}
-    </button>
+      {(hasCompactCard || hasSummaryCard) && showPreview && (
+        <TwitterSmallPreview
+          image={image}
+          isValidImage={isValidImage}
+          isLoading={props.isLoading}
+          url={url}
+          title={title}
+          description={description}
+        />
+      )}
+    </PlatformSection>
   )
 }
 
@@ -168,7 +110,7 @@ function TwitterSmallPreview(props: {
   const showImage = props.image && props.isValidImage && !props.isLoading
 
   return (
-    <div className="mt-3 flex overflow-hidden rounded-2xl border">
+    <div className="flex w-[calc(var(--og-image-width)+2px)] overflow-hidden rounded-2xl border">
       {showImage ? (
         <div className="bg-secondary relative size-[130px] shrink-0">
           <OGImage

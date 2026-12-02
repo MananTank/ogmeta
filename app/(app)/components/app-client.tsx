@@ -60,16 +60,8 @@ export function App(props: { defaultURLData: DocumentMetadata | null }) {
       </div>
 
       <div className="mx-auto max-w-[600px] px-6 pt-[34px] pb-16 sm:px-0 md:pt-[55px]">
-        <header className="flex flex-col items-center text-center">
-          <h1 className="text-foreground text-[15px] leading-6 font-medium tracking-[-0.24px]">
-            og meta
-          </h1>
-          <p className="text-muted-foreground text-[15px] leading-6 tracking-[-0.24px]">
-            Preview links on social platforms
-          </p>
-        </header>
-
-        <div className="relative mx-auto mt-10 max-w-[440px]">
+        <h1 className="sr-only">og meta</h1>
+        <div className="relative mx-auto max-w-[440px]">
           <URLInput
             debouncedUrl={url}
             setDebouncedUrl={setUrl}

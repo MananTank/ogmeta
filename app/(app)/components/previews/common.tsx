@@ -2,15 +2,10 @@
 
 import * as React from 'react'
 import { ImageIcon } from 'lucide-react'
-import Avatar from 'boring-avatars'
 import { cn } from '@/lib/utils'
 import type { PreviewViewport } from '@/lib/preview-viewport'
 import { Skeleton } from '@/components/ui/skeleton'
-
-export const PARAGRAPH_1 =
-  'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.'
-export const PARAGRAPH_2 =
-  'Ut enim ad minim veniam, quis nostrud exercitation ullamco'
+import { PlatformIcon, type PlatformName } from './platform-icon'
 
 export function domain(url: string) {
   try {
@@ -18,24 +13,6 @@ export function domain(url: string) {
   } catch {
     return url
   }
-}
-
-export const UserName = 'John Doe'
-export const UserHandle = '@johndoe'
-
-export function UserAvatar(props: { size: number }) {
-  return (
-    <Avatar
-      size={props.size}
-      name={UserName}
-      variant="marble"
-      colors={[
-        'oklch(54.6% 0.245 263)',
-        'oklch(97% 0.014 255)',
-        'oklch(80.9% 0.105 252)',
-      ]}
-    />
-  )
 }
 
 export function OGImage(props: {
@@ -69,64 +46,66 @@ export function OGImage(props: {
 
 export function PlatformSection(props: {
   containerClassName?: string
-  name: string
+  name: PlatformName
   children: React.ReactNode
   previewViewport?: PreviewViewport
 }) {
   const viewport = props.previewViewport ?? 'desktop'
 
   return (
-    <section
-      className={cn(
-        'bg-section-card relative mx-auto w-full max-w-[976px] rounded-[10px]'
-      )}
-    >
-      <h2 className="text-muted-foreground absolute inset-x-0 top-5 text-center text-[13px] leading-[18px] font-medium">
-        {props.name}
-      </h2>
+    <section className="relative mx-auto w-full max-w-[976px]">
+      <h2 className="sr-only">{props.name}</h2>
 
-      <div
-        data-preview-viewport={viewport}
-        className="relative flex min-h-[549px] w-full flex-col overflow-hidden px-3 py-20 sm:px-4"
-      >
+      {/* Outer radius = inner 16px + 4px padding + 1px border */}
+      <div className="h-[700px] rounded-[21px] border border-black/[0.06] p-1">
         <div
-          className={cn(
-            '@container/preview',
-            'mx-auto flex min-h-0 w-full flex-1 flex-col items-center justify-center',
-            props.containerClassName,
-            // Below theme `container-sm` (24rem) so `@sm/preview:` stays off in mobile preview mode.
-            props.previewViewport === 'mobile' && 'max-w-[380px]'
-          )}
+          data-preview-viewport={viewport}
+          className="bg-section-card relative h-full overflow-hidden rounded-2xl border border-black/[0.06]"
         >
-          {props.children}
+          {/* Long descriptions scroll so every section keeps the same height */}
+          <div className="flex h-full flex-col overflow-y-auto px-3 py-16 sm:px-4 md:py-6">
+            <div
+              className={cn(
+                '@container/preview',
+                'mx-auto my-auto flex w-full shrink-0 flex-col items-center',
+                props.containerClassName,
+                // Below theme `container-sm` (24rem) so `@sm/preview:` stays off in mobile preview mode.
+                props.previewViewport === 'mobile' && 'max-w-[380px]'
+              )}
+            >
+              {props.children}
+            </div>
+          </div>
+
+          <div className="bg-background shadow-soft text-muted-foreground absolute top-4 right-4 flex size-9 items-center justify-center rounded-full">
+            <PlatformIcon name={props.name} className="size-4" />
+          </div>
         </div>
       </div>
     </section>
   )
 }
 
-export function MessageBubble(props: { text: string; isLink?: boolean }) {
-  const type = props.text.length > 20 ? 'squircle' : 'rounded-full'
+/** What a platform shows when it has no preview for the link: just the URL. */
+export function PlainUrl(props: { url: string; isValidUrl: boolean }) {
+  if (!props.url) return null
+
+  if (!props.isValidUrl) {
+    return (
+      <p className="text-foreground max-w-full text-[15px] break-all">
+        {props.url}
+      </p>
+    )
+  }
+
   return (
-    <div
-      className={cn(
-        'bg-primary text-primary-foreground max-w-[300px] px-3.5 py-2.5 text-base leading-[1.3] font-medium',
-        type === 'squircle' && 'squircle-2xl',
-        type === 'rounded-full' && 'rounded-full'
-      )}
+    <a
+      className="text-link max-w-full text-[15px] break-all hover:underline"
+      href={props.url}
+      target="_blank"
+      rel="noopener noreferrer"
     >
-      {props.isLink ? (
-        <a
-          href={props.text}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline underline-offset-2"
-        >
-          {props.text}
-        </a>
-      ) : (
-        <p>{props.text}</p>
-      )}
-    </div>
+      {props.url}
+    </a>
   )
 }
