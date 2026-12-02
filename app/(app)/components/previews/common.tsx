@@ -4,7 +4,7 @@ import * as React from 'react'
 import { ImageIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Skeleton } from 'skullet/react'
-import { PlatformIcon, type PlatformName } from './platform-icon'
+import type { PlatformName } from './types'
 
 export function domain(url: string) {
   try {
@@ -153,19 +153,16 @@ export function PlatformSection(props: {
   children: React.ReactNode
 }) {
   return (
-    <article className="group bg-muted/50 relative min-h-[280px] rounded-[20px] md:min-h-[700px]">
-      <h2 className="sr-only">{props.name}</h2>
-
-      <div className="flex min-h-[inherit] flex-col px-6 py-12 sm:px-14">
+    <article className="bg-muted/50 relative min-h-[360px] rounded-[20px] md:min-h-[820px]">
+      <div className="flex min-h-[inherit] flex-col px-6 py-20 sm:px-14 md:py-32">
         <div className="@container/preview mx-auto my-auto flex w-full shrink-0 flex-col items-center">
           {props.children}
         </div>
       </div>
 
-      {/* Touch screens can't hover, so the icon stays visible there */}
-      <div className="bg-background shadow-soft text-muted-foreground pointer-events-none absolute top-3 right-3 flex size-8 items-center justify-center rounded-full transition-opacity duration-150 ease-out [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100">
-        <PlatformIcon name={props.name} className="size-3.5" />
-      </div>
+      <h2 className="text-muted-foreground absolute inset-x-0 bottom-5 text-center text-[13px] leading-[18px]">
+        {props.name}
+      </h2>
     </article>
   )
 }

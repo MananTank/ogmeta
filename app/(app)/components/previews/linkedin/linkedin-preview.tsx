@@ -27,7 +27,7 @@ export function LinkedInPreview(props: PlatformPreviewsProps) {
       {!showLinkCard && <PlainUrl url={url} isValidUrl={props.isValidUrl} />}
 
       {showLinkCard && (
-        <PreviewCard className="flex w-(--og-image-width) p-2">
+        <PreviewCard className="flex w-(--small-image-card-width) p-2">
           {(props.isLoading || effective?.showImage) && (
             <OGImage
               src={effective?.imageSrc ?? ''}

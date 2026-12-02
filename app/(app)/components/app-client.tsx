@@ -51,7 +51,7 @@ export function App(props: { defaultURLData: DocumentMetadata | null }) {
 
   return (
     <main>
-      <div className="isolate mx-auto mt-[34px] flex h-[300px] max-w-[1200px] items-center justify-center overflow-x-clip md:mt-[55px] md:h-[440px]">
+      <div className="isolate mx-auto flex h-[300px] max-w-[1200px] items-center justify-center overflow-x-clip mt-32 md:h-[440px]">
         <div className="relative">
           <LogoShader className="absolute -inset-[125%] -z-10 size-[350%] max-w-none" />
           <LogoMark className="h-[112px] w-auto text-black md:h-[160px]" />

@@ -8,3 +8,12 @@ export type PlatformPreviewsProps = {
   isValidUrl: boolean
   isURLReady: boolean
 }
+
+export type PlatformName =
+  | 'Twitter'
+  | 'LinkedIn'
+  | 'Slack'
+  | 'Discord'
+  | 'Facebook'
+  | 'WhatsApp'
+  | 'Messages'

@@ -4,9 +4,11 @@
 :root {
   /* "only" also opts out of browsers' automatic dark mode */
   color-scheme: only light;
-  /* Image width in every preview except LinkedIn and Twitter's small card. cqw is
-     the preview container; 16px is the widest frame around an image. */
-  --og-image-width: min(820px, calc(100cqw - 16px));
+  /* Image width in every preview with a large image. cqw is the preview container;
+     16px is the widest frame around an image. */
+  --og-image-width: min(640px, calc(100cqw - 16px));
+  /* LinkedIn's card and Twitter's small card, which have a small image */
+  --small-image-card-width: min(820px, calc(100cqw - 16px));
   --background: oklch(1 0 0);
   --foreground: oklch(0.18 0.01 286);
   --card: oklch(100% 0 0);
@@ -27,17 +29,6 @@
   --input: oklch(0.97 0 0);
   --ring: hsl(0deg 0% 75%);
   --radius: 0.5rem;
-  --scrollbar-track: transparent;
-  --scrollbar-thumb: color-mix(
-    in oklch,
-    var(--muted-foreground) 38%,
-    transparent
-  );
-  --scrollbar-thumb-hover: color-mix(
-    in oklch,
-    var(--muted-foreground) 58%,
-    transparent
-  );
 }
 
 @theme inline {
@@ -47,7 +38,7 @@
   --shadow-float:
     0 0 0 1px rgb(0 0 0 / 0.05), 0 8px 24px -6px rgb(0 0 0 / 0.06),
     0 32px 64px -12px rgb(0 0 0 / 0.14);
-  --font-sans: var(--font-open-runde), system-ui, sans-serif;
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -76,26 +67,11 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
-    scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    scrollbar-width: none;
   }
 
   *::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-
-  *::-webkit-scrollbar-track {
-    background: var(--scrollbar-track);
-  }
-
-  *::-webkit-scrollbar-thumb {
-    background-color: var(--scrollbar-thumb);
-    border-radius: 9999px;
-  }
-
-  *::-webkit-scrollbar-thumb:hover {
-    background-color: var(--scrollbar-thumb-hover);
+    display: none;
   }
 
   body {

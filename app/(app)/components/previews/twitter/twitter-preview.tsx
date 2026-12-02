@@ -99,7 +99,7 @@ function TwitterSmallPreview(props: {
   const showImage = props.image && props.isValidImage && !props.isLoading
 
   return (
-    <PreviewCard className="flex w-(--og-image-width) p-2">
+    <PreviewCard className="flex w-(--small-image-card-width) p-2">
       {showImage ? (
         <OGImage
           src={props.image}
