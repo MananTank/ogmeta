@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { URLInput } from '@/app/(app)/components/url-input'
 import { useURL } from '@/app/(app)/hooks/use-url'
-import { AppIcon } from '@/components/app-icon'
+import { LogoMark } from '@/components/logo-mark'
 import { DEFAULT_URL } from '@/lib/constants'
 import { fetchDocumentMetadata } from '@/lib/og'
 import type { DocumentMetadata } from '@/lib/og-types'
@@ -52,7 +52,7 @@ export function App(props: { defaultURLData: DocumentMetadata | null }) {
     <main>
       <div className="relative isolate mx-auto mt-[34px] flex h-[300px] max-w-[1200px] items-center justify-center md:mt-[55px] md:h-[440px]">
         <div aria-hidden className="logo-grid absolute inset-0 -z-10" />
-        <AppIcon className="logo-shadow size-[150px] md:size-[208px]" />
+        <LogoMark className="text-foreground h-[112px] w-auto md:h-[160px]" />
       </div>
 
       <div className="mx-auto max-w-[600px] px-6 pt-[34px] pb-16 sm:px-0 md:pt-[55px]">

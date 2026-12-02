@@ -113,14 +113,6 @@
   mask-image: radial-gradient(closest-side, black 44%, transparent);
 }
 
-/* drop-shadow follows the icon's squircle; box-shadow would draw a rectangle */
-.logo-shadow {
-  filter: drop-shadow(0 1px 2px rgb(10 8 128 / 0.2))
-    drop-shadow(0 5px 6px rgb(10 8 128 / 0.14))
-    drop-shadow(0 13px 20px rgb(10 8 128 / 0.12))
-    drop-shadow(0 26px 45px rgb(10 8 128 / 0.12));
-}
-
 .squircle-2xl {
   corner-shape: squircle;
   border-radius: 1rem;
