@@ -79,21 +79,18 @@
   }
 }
 
-.squircle-2xl {
+@utility squircle-2xl {
   corner-shape: squircle;
   border-radius: 1rem;
-}
-
-.squircle-3xl {
-  corner-shape: squircle;
-  border-radius: 1.5rem;
-}
-
-@supports (corner-shape: squircle) {
-  .squircle-2xl {
+  @supports (corner-shape: squircle) {
     border-radius: 2rem;
   }
-  .squircle-3xl {
+}
+
+@utility squircle-3xl {
+  corner-shape: squircle;
+  border-radius: 1.5rem;
+  @supports (corner-shape: squircle) {
     border-radius: 3rem;
   }
 }
