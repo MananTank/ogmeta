@@ -4,9 +4,9 @@
 :root {
   /* "only" also opts out of browsers' automatic dark mode */
   color-scheme: only light;
-  /* Shared by every preview except LinkedIn. cqw is the preview container;
-     30px is the widest frame around an image (Discord's padding + borders). */
-  --og-image-width: min(480px, calc(100cqw - 30px));
+  /* Image width in every preview except LinkedIn and Twitter's small card. cqw is
+     the preview container; 16px is the widest frame around an image. */
+  --og-image-width: min(640px, calc(100cqw - 16px));
   --background: oklch(1 0 0);
   --foreground: oklch(0.18 0.01 286);
   --card: oklch(100% 0 0);
@@ -29,7 +29,6 @@
   --input: oklch(0.97 0 0);
   --ring: hsl(0deg 0% 75%);
   --radius: 0.5rem;
-  --link: oklch(0.45 0.14 255);
   --scrollbar-track: transparent;
   --scrollbar-thumb: color-mix(
     in oklch,
@@ -47,6 +46,9 @@
   --shadow-soft:
     0 0 0 1px rgb(0 0 0 / 0.04), 0 1px 2px rgb(0 0 0 / 0.03),
     0 8px 24px rgb(0 0 0 / 0.04);
+  --shadow-float:
+    0 0 0 1px rgb(0 0 0 / 0.05), 0 8px 24px -6px rgb(0 0 0 / 0.06),
+    0 32px 64px -12px rgb(0 0 0 / 0.14);
   --font-sans: var(--font-open-runde), system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -68,75 +70,10 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-link: var(--link);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-}
-
-.twitter {
-  --border: #d5dde1;
-  --foreground: #0f1419;
-  --muted-foreground: #536471;
-  --secondary: #f8f9f9;
-  --link: #1d9bf0;
-  --card: white;
-}
-
-.linkedin {
-  --card: #ffffff;
-  --foreground: #191919;
-  --muted-foreground: #666666;
-  --border: #ededed;
-  --link: #0a66c2;
-}
-
-.facebook {
-  --background: #f0f2f5;
-  --card: #ffffff;
-  --foreground: #050505;
-  --muted-foreground: #65676b;
-  --border: #dcdfe3;
-  --secondary: #f6f7f9;
-  --link: #1877f2;
-}
-
-.discord {
-  --card: #ffffff;
-  --foreground: #2e2e34;
-  --muted-foreground: #70717a;
-  --border: #e6e6e9;
-  --link: #006dd4;
-}
-
-.slack {
-  --foreground: #1d1c1d;
-  --muted-foreground: #616061;
-  --border: #d6d6d6;
-  --link: #1064a3;
-  --accent: #dddddd;
-}
-
-.imessage {
-  --card: #ffffff;
-  --card-foreground: #000000;
-  --foreground: #000000;
-  --muted-foreground: #8e8e93;
-  --border: #e5e5ea;
-  --link: #007aff;
-  --primary: #e9e9eb;
-  --primary-foreground: #000000;
-}
-
-.whatsapp {
-  --background: oklch(0.95 0 0);
-  --card: #ffffff;
-  --foreground: #111b21;
-  --muted-foreground: #667781;
-  --border: #e4e8ea;
-  --secondary: #d9fdd3;
-  --link: #027eb5;
 }
 
 @layer base {

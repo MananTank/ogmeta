@@ -1,9 +1,19 @@
 'use client'
 
 import { truncate } from '@/lib/utils'
-import { Skeleton } from '@/components/ui/skeleton'
 import { type DocumentMetadata } from '@/lib/og-types'
-import { OGImage, PlainUrl, PlatformSection } from '../common'
+import {
+  OGImage,
+  PlainUrl,
+  PlatformSection,
+  PreviewCard,
+  PreviewText,
+  PreviewTextReveal,
+  PreviewTitle,
+  SAMPLE_DESCRIPTION,
+  SAMPLE_DOMAIN,
+  SAMPLE_TITLE,
+} from '../common'
 import type { PlatformPreviewsProps } from '../types'
 
 const DISCORD_EMBED_TITLE_MAX = 70
@@ -36,85 +46,43 @@ export function DiscordPreview(props: PlatformPreviewsProps) {
     (props.isLoading || showSmallUnfurl || showRichUnfurl)
 
   return (
-    <PlatformSection
-      name="Discord"
-      containerClassName="discord"
-      previewViewport={props.previewViewport}
-    >
+    <PlatformSection name="Discord" previewViewport={props.previewViewport}>
       {!showEmbed && <PlainUrl url={url} isValidUrl={props.isValidUrl} />}
 
       {showEmbed && (
-        <PreviewCard
-          isLoading={props.isLoading}
-          ogSiteName={ogSiteName}
-          unfurlTitle={unfurlTitle}
-          unfurlDescription={unfurlDescription}
-          unfurlImage={unfurlImage}
-          unfurlImageValid={unfurlImageValid}
-          showSmallUnfurl={showSmallUnfurl}
-          showRichUnfurl={showRichUnfurl}
-        />
+        <PreviewCard className="w-[calc(var(--og-image-width)+16px)] p-2">
+          <PreviewTextReveal
+            isLoading={props.isLoading}
+            className="px-2 pt-1.5 pb-2"
+            sample={
+              <>
+                <PreviewText>{SAMPLE_DOMAIN}</PreviewText>
+                <PreviewTitle>{SAMPLE_TITLE}</PreviewTitle>
+                <PreviewText>{SAMPLE_DESCRIPTION}</PreviewText>
+              </>
+            }
+          >
+            {ogSiteName && <PreviewText>{ogSiteName}</PreviewText>}
+            <PreviewTitle className="line-clamp-none">
+              {truncate(unfurlTitle, DISCORD_EMBED_TITLE_MAX)}
+            </PreviewTitle>
+            {hasDescription && (
+              <PreviewText>
+                {truncate(unfurlDescription, DISCORD_EMBED_DESCRIPTION_MAX)}
+              </PreviewText>
+            )}
+          </PreviewTextReveal>
+          {(props.isLoading || showRichUnfurl) && (
+            <OGImage
+              src={unfurlImage}
+              isValidImage={unfurlImageValid}
+              className="aspect-[1.91/1] w-full rounded-lg"
+              isLoading={props.isLoading}
+            />
+          )}
+        </PreviewCard>
       )}
     </PlatformSection>
-  )
-}
-
-function PreviewCard(props: {
-  isLoading: boolean
-  ogSiteName: string
-  unfurlTitle: string
-  unfurlDescription: string
-  unfurlImage: string
-  unfurlImageValid: boolean
-  showSmallUnfurl: boolean
-  showRichUnfurl: boolean
-}) {
-  return (
-    <div className="bg-card w-[calc(var(--og-image-width)+30px)] overflow-hidden rounded border border-l-5 p-3">
-      <div className="space-y-1">
-        {props.isLoading ? (
-          <>
-            <Skeleton className="bg-border h-4 w-24" />
-            <Skeleton className="bg-border h-[44px] w-[85%]" />
-            <Skeleton className="bg-border h-[38.5px] w-full" />
-            <Skeleton className="bg-border mt-4 aspect-[1.91/1] w-full rounded-md" />
-          </>
-        ) : props.showSmallUnfurl ? (
-          <>
-            {props.ogSiteName && (
-              <p className="text-foreground text-xs">{props.ogSiteName}</p>
-            )}
-            {props.unfurlTitle && (
-              <p className="text-link cursor-pointer leading-snug font-semibold hover:underline">
-                {truncate(props.unfurlTitle, DISCORD_EMBED_TITLE_MAX)}
-              </p>
-            )}
-            <p className="text-foreground text-sm leading-snug">
-              {truncate(props.unfurlDescription, DISCORD_EMBED_DESCRIPTION_MAX)}
-            </p>
-          </>
-        ) : (
-          <>
-            {props.ogSiteName && (
-              <p className="text-foreground text-xs">{props.ogSiteName}</p>
-            )}
-            <p className="text-link cursor-pointer leading-snug font-semibold hover:underline">
-              {truncate(props.unfurlTitle, DISCORD_EMBED_TITLE_MAX)}
-            </p>
-            <p className="text-foreground text-sm leading-snug">
-              {truncate(props.unfurlDescription, DISCORD_EMBED_DESCRIPTION_MAX)}
-            </p>
-            <OGImage
-              src={props.unfurlImage}
-              isValidImage={props.unfurlImageValid}
-              className="mt-4 block aspect-[1.91/1] w-full rounded-b object-cover"
-              isLoading={false}
-              skeletonClassName="bg-border"
-            />
-          </>
-        )}
-      </div>
-    </div>
   )
 }
 

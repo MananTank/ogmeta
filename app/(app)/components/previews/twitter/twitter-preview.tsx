@@ -1,7 +1,14 @@
 'use client'
 
-import { Skeleton } from '@/components/ui/skeleton'
-import { OGImage, PlainUrl, PlatformSection, domain } from '../common'
+import {
+  OGImage,
+  PlainUrl,
+  PlatformSection,
+  PreviewCard,
+  PreviewText,
+  PreviewTitle,
+  domain,
+} from '../common'
 import { TwitterBrokenImageIcon } from './icons'
 import type { PlatformPreviewsProps } from '../types'
 import { effectiveTwitterPreview } from './utils'
@@ -48,40 +55,22 @@ export function TwitterPreview(props: PlatformPreviewsProps) {
     (props.isLoading || hasLargeSummaryLargeImageCard) && showPreview
 
   return (
-    <PlatformSection
-      name="Twitter"
-      containerClassName="twitter"
-      previewViewport={props.previewViewport}
-    >
+    <PlatformSection name="Twitter" previewViewport={props.previewViewport}>
       {!showPreview && <PlainUrl url={url} isValidUrl={props.isValidUrl} />}
 
       {showLargePreview && (
-        <div className="w-[calc(var(--og-image-width)+2px)]">
-          <div className="relative overflow-hidden rounded-2xl border">
-            <OGImage
-              src={image}
-              isValidImage={isValidImage}
-              className="block aspect-[1.91/1] h-auto w-full object-cover"
-              isLoading={props.isLoading}
-              skeletonClassName="bg-border"
-            />
-            {!props.isLoading && title && (
-              <div className="absolute right-3 bottom-3 left-3 flex">
-                <span className="inline-block max-w-full truncate rounded bg-[#3a3a3a] px-2 text-[13px] leading-[16px] text-white backdrop-blur-md @sm/preview:leading-[20px]">
-                  {title}
-                </span>
-              </div>
-            )}
-          </div>
-          <div className="mt-0.5">
-            {!props.isURLReady ? (
-              <Skeleton className="bg-border h-5 w-28" />
-            ) : (
-              <p className="text-muted-foreground text-[13px]">
-                From {domain(url)}
-              </p>
-            )}
-          </div>
+        <div className="shadow-float relative w-(--og-image-width) rounded-2xl">
+          <OGImage
+            src={image}
+            isValidImage={isValidImage}
+            className="aspect-[1.91/1] w-full rounded-2xl outline-0"
+            isLoading={props.isLoading}
+          />
+          {!props.isLoading && title && (
+            <span className="absolute bottom-2 left-2 max-w-[calc(100%-16px)] truncate rounded-lg bg-black/60 px-2.5 py-1 text-[13px] leading-[18px] font-medium text-white backdrop-blur-md">
+              {title}
+            </span>
+          )}
         </div>
       )}
 
@@ -110,34 +99,29 @@ function TwitterSmallPreview(props: {
   const showImage = props.image && props.isValidImage && !props.isLoading
 
   return (
-    <div className="flex w-[calc(var(--og-image-width)+2px)] overflow-hidden rounded-2xl border">
+    <PreviewCard className="flex w-(--og-image-width) p-2">
       {showImage ? (
-        <div className="bg-secondary relative size-[130px] shrink-0">
-          <OGImage
-            src={props.image}
-            isValidImage={props.isValidImage}
-            className="block h-full w-full object-cover"
-            isLoading={props.isLoading}
-            skeletonClassName="bg-border"
-          />
-        </div>
+        <OGImage
+          src={props.image}
+          isValidImage={props.isValidImage}
+          className="size-28 shrink-0 rounded-lg @sm/preview:size-36"
+          isLoading={props.isLoading}
+        />
       ) : (
-        <div className="bg-secondary flex size-[130px] shrink-0 items-center justify-center border-r">
-          <TwitterBrokenImageIcon className="text-muted-foreground size-[30px]" />
+        <div className="bg-muted flex size-28 shrink-0 items-center justify-center rounded-lg @sm/preview:size-36">
+          <TwitterBrokenImageIcon className="text-muted-foreground size-6" />
         </div>
       )}
 
-      <div className="bg-card flex min-w-0 flex-1 grow flex-col justify-center gap-0.5 p-3">
-        <p className="text-muted-foreground text-[15px]">{domain(props.url)}</p>
-        <p className="text-foreground truncate text-[15px] leading-snug">
-          {props.title}
-        </p>
+      <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-3">
+        <PreviewText className="truncate">{domain(props.url)}</PreviewText>
+        <PreviewTitle className="line-clamp-1">{props.title}</PreviewTitle>
         {props.description && (
-          <p className="text-muted-foreground line-clamp-2 text-[15px] leading-snug">
+          <PreviewText className="line-clamp-2">
             {props.description}
-          </p>
+          </PreviewText>
         )}
       </div>
-    </div>
+    </PreviewCard>
   )
 }

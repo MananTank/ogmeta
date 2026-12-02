@@ -1,8 +1,16 @@
 'use client'
 
-import { LinkIcon } from 'lucide-react'
-import { Skeleton } from '@/components/ui/skeleton'
-import { OGImage, PlainUrl, PlatformSection, domain } from './common'
+import {
+  OGImage,
+  PlainUrl,
+  PlatformSection,
+  PreviewCard,
+  PreviewText,
+  PreviewTextReveal,
+  PreviewTitle,
+  SAMPLE_DESCRIPTION,
+  SAMPLE_TITLE,
+} from './common'
 import type { PlatformPreviewsProps } from './types'
 
 export function WhatsAppPreview(props: PlatformPreviewsProps) {
@@ -14,49 +22,37 @@ export function WhatsAppPreview(props: PlatformPreviewsProps) {
     (props.isLoading || (og?.image && og.isValidImage))
 
   return (
-    <PlatformSection
-      name="WhatsApp"
-      containerClassName="whatsapp"
-      previewViewport={props.previewViewport}
-    >
+    <PlatformSection name="WhatsApp" previewViewport={props.previewViewport}>
       {!showPreview && <PlainUrl url={url} isValidUrl={props.isValidUrl} />}
 
       {showPreview && (
-        <div className="bg-card shadow-soft w-(--og-image-width) overflow-hidden rounded-lg">
+        <PreviewCard className="w-(--og-image-width)">
           <OGImage
             src={og?.image ?? ''}
             isValidImage={og?.isValidImage ?? false}
-            className="aspect-[1.91/1] w-full rounded-t-lg object-cover"
+            className="aspect-[1.91/1] w-full"
             isLoading={props.isLoading}
-            skeletonClassName="bg-border"
           />
-          <div className="space-y-1.5 p-3">
-            {props.isLoading ? (
+          <PreviewTextReveal
+            isLoading={props.isLoading}
+            className="px-4 py-3"
+            sample={
               <>
-                <Skeleton className="bg-border h-4 w-3/4" />
-                <Skeleton className="bg-border h-3 w-full" />
-                <Skeleton className="bg-border h-3 w-24" />
+                <PreviewTitle>{SAMPLE_TITLE}</PreviewTitle>
+                <PreviewText>{SAMPLE_DESCRIPTION}</PreviewText>
               </>
-            ) : (
-              <>
-                <p className="text-foreground text-sm leading-snug font-semibold">
-                  {og?.title || '—'}
-                </p>
-                <p className="text-muted-foreground line-clamp-5 text-xs">
-                  {og?.description}
-                </p>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <LinkIcon className="text-foreground size-2.5" />
-                    <span className="text-foreground text-xs">
-                      {domain(url)}
-                    </span>
-                  </div>
-                </div>
-              </>
+            }
+          >
+            <PreviewTitle className="line-clamp-none">
+              {og?.title || '—'}
+            </PreviewTitle>
+            {og?.description && (
+              <PreviewText className="line-clamp-5">
+                {og.description}
+              </PreviewText>
             )}
-          </div>
-        </div>
+          </PreviewTextReveal>
+        </PreviewCard>
       )}
     </PlatformSection>
   )

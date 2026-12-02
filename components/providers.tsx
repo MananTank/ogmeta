@@ -2,6 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
+import { SkulletProvider } from 'skullet/react'
 
 export function Providers(props: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -18,7 +19,9 @@ export function Providers(props: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {props.children}
+      <SkulletProvider mode="light" reveal="sweep">
+        {props.children}
+      </SkulletProvider>
     </QueryClientProvider>
   )
 }
