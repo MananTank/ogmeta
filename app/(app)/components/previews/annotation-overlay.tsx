@@ -46,9 +46,8 @@ const NAME_CLEARANCE = 56
 /** Badges stay above the section's annotations toggle */
 const TOGGLE_CLEARANCE = 64
 const BADGE_HEIGHT = 22
-const BADGE_SPACING = 6
 /** Between badges side by side in a row */
-const BADGE_GAP_X = 16
+const BADGE_GAP = 16
 const BADGE_PADDING_X = 8
 /** Badges stay this far inside the section's edge, or its circle */
 const EDGE_MARGIN = 12
@@ -58,8 +57,8 @@ const TEXT_ANCHOR_GAP = 9
 const MEDIA_ANCHOR_INSET = 12
 /** From the diamond marking a part to each of its points */
 const DIAMOND_RADIUS = 3.5
-/** Between leaders that run side by side, wide enough for their badges to step past each other */
-const LEADER_SPACING = 40
+/** Between leaders that run side by side: room for their badges to slide apart, one each way */
+const LEADER_SPACING = 2 * LEADER_INSET + BADGE_GAP
 /** From a leader to any badge it passes */
 const LEADER_CLEARANCE = 16
 
@@ -406,9 +405,9 @@ function preferredDirection(frame: Frame, part: Part): Direction {
 }
 
 /**
- * Badges above or below the card, each on a vertical leader. Where badges would
- * overlap, one slides sideways so its leader meets it near an end, or steps out
- * to a second tier. Null when no arrangement fits.
+ * A row of badges above or below the card, each on a vertical leader. Where
+ * badges would overlap, one slides sideways so its leader meets it near an end.
+ * Null when no arrangement fits.
  */
 function placeRow(
   frame: Frame,
@@ -417,7 +416,7 @@ function placeRow(
   gap: number
 ): Placed[] | null {
   const sign = direction === 'up' ? -1 : 1
-  const nearEdge = crisp(
+  const edge = crisp(
     direction === 'up' ? frame.subject.top - gap : frame.subject.bottom + gap
   )
   const ordered = items
@@ -428,10 +427,10 @@ function placeRow(
       column: crisp(item.column),
     }))
 
-  const choices = SLOTS.length * TIERS
+  const choices = SLOTS.length
   let best: Placed[] | null = null
   let bestCost = Infinity
-  // Every slot and tier for every badge; centered on the first tier costs nothing
+  // Every slot for every badge; centered costs nothing
   for (
     let combination = 0;
     combination < choices ** ordered.length;
@@ -440,19 +439,11 @@ function placeRow(
     const picks = ordered.map(
       (_, i) => Math.floor(combination / choices ** i) % choices
     )
-    const cost = picks.reduce(
-      (sum, pick) =>
-        sum +
-        SLOTS[pick % SLOTS.length].cost +
-        2 * Math.floor(pick / SLOTS.length),
-      0
-    )
+    const cost = picks.reduce((sum, pick) => sum + SLOTS[pick].cost, 0)
     if (cost >= bestCost) continue
 
     const placed = ordered.map((item, i): Placed => {
-      const slot = SLOTS[picks[i] % SLOTS.length]
-      const tier = Math.floor(picks[i] / SLOTS.length)
-      const edge = nearEdge + sign * tier * TIER_STEP
+      const slot = SLOTS[picks[i]]
       const { anchor, column } = item
       // From the diamond's tip, so the line doesn't run through its hollow middle
       const leader =
@@ -485,21 +476,16 @@ const SLOTS: { align: BadgeAlign; shift: number; cost: number }[] = [
   { align: 'end', shift: LEADER_INSET, cost: 1 },
   { align: 'start', shift: -LEADER_INSET, cost: 1 },
 ]
-const TIERS = 2
-const TIER_STEP = BADGE_HEIGHT + 22
 
-/** Every badge fits, none overlap, and no leader runs through another's badge */
+/** Every badge fits, none overlap, and no leader runs past another's badge */
 function isClear(frame: Frame, placed: Placed[]) {
   if (!placed.every((item) => badgeFits(frame, item))) return false
   const boxes = placed.map(badgeBox)
   for (const [i, a] of boxes.entries()) {
     for (const b of boxes.slice(i + 1)) {
-      const overlaps =
-        a.left < b.right + BADGE_GAP_X &&
-        b.left < a.right + BADGE_GAP_X &&
-        a.top < b.bottom + BADGE_SPACING &&
-        b.top < a.bottom + BADGE_SPACING
-      if (overlaps) return false
+      if (a.left < b.right + BADGE_GAP && b.left < a.right + BADGE_GAP) {
+        return false
+      }
     }
   }
   for (const [i, item] of placed.entries()) {
