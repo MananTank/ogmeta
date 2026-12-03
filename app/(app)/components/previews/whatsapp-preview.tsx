@@ -1,11 +1,10 @@
 'use client'
 
 import {
+  InsetPreviewCard,
   OGImage,
   PlatformSection,
-  PreviewCard,
   PreviewText,
-  PreviewTextReveal,
   PreviewTitle,
   SAMPLE_DESCRIPTION,
   SAMPLE_TITLE,
@@ -41,37 +40,37 @@ export function WhatsAppPreview(props: PlatformPreviewsProps) {
       )}
     >
       {showPreview && (
-        <PreviewCard className="w-(--og-image-width)">
-          <OGImage
-            src={og?.image ?? ''}
-            isValidImage={og?.isValidImage ?? false}
-            className="aspect-[1.91/1] w-full"
-            isLoading={props.isLoading}
-            tag="og:image"
-          />
-          <PreviewTextReveal
-            isLoading={props.isLoading}
-            className="px-4 py-3"
-            sample={
-              <>
-                <PreviewTitle>{SAMPLE_TITLE}</PreviewTitle>
-                <PreviewText>{SAMPLE_DESCRIPTION}</PreviewText>
-              </>
-            }
+        <InsetPreviewCard
+          headerPosition="bottom"
+          isLoading={props.isLoading}
+          sample={
+            <>
+              <PreviewTitle>{SAMPLE_TITLE}</PreviewTitle>
+              <PreviewText>{SAMPLE_DESCRIPTION}</PreviewText>
+            </>
+          }
+          media={
+            <OGImage
+              src={og?.image ?? ''}
+              isValidImage={og?.isValidImage ?? false}
+              className="aspect-[1.91/1] w-full rounded-lg"
+              isLoading={props.isLoading}
+              tag="og:image"
+            />
+          }
+        >
+          <PreviewTitle
+            className="line-clamp-none"
+            tag={og?.title ? 'og:title' : null}
           >
-            <PreviewTitle
-              className="line-clamp-none"
-              tag={og?.title ? 'og:title' : null}
-            >
-              {og?.title || '—'}
-            </PreviewTitle>
-            {og?.description && (
-              <PreviewText className="line-clamp-5" tag="og:description">
-                {og.description}
-              </PreviewText>
-            )}
-          </PreviewTextReveal>
-        </PreviewCard>
+            {og?.title || '—'}
+          </PreviewTitle>
+          {og?.description && (
+            <PreviewText className="line-clamp-5" tag="og:description">
+              {og.description}
+            </PreviewText>
+          )}
+        </InsetPreviewCard>
       )}
     </PlatformSection>
   )

@@ -2,11 +2,10 @@
 
 import {
   domain,
+  InsetPreviewCard,
   OGImage,
   PlatformSection,
-  PreviewCard,
   PreviewText,
-  PreviewTextReveal,
   PreviewTitle,
   SAMPLE_DOMAIN,
   SAMPLE_TITLE,
@@ -47,43 +46,43 @@ export function IMessagePreview(props: PlatformPreviewsProps) {
       )}
     >
       {showPreview && (
-        <PreviewCard className="w-(--og-image-width)">
-          {hasVideo && !props.isLoading ? (
-            <video
-              src={og?.video}
-              poster={hasImage ? og?.image : undefined}
-              autoPlay
-              muted
-              loop
-              playsInline
-              {...tagAttributes('og:video')}
-              className="block aspect-[1.91/1] w-full shrink-0 bg-black object-cover outline-1 -outline-offset-1 outline-black/5"
-            />
-          ) : (
-            <OGImage
-              src={og?.image ?? ''}
-              isValidImage={og?.isValidImage ?? false}
-              className="aspect-[1.91/1] w-full"
-              isLoading={props.isLoading}
-              tag="og:image"
-            />
-          )}
-          <PreviewTextReveal
-            isLoading={props.isLoading}
-            className="px-4 py-3"
-            sample={
-              <>
-                <PreviewTitle>{SAMPLE_TITLE}</PreviewTitle>
-                <PreviewText>{SAMPLE_DOMAIN}</PreviewText>
-              </>
-            }
-          >
-            <PreviewTitle tag={og?.title ? 'og:title' : null}>
-              {og?.title || '—'}
-            </PreviewTitle>
-            <PreviewText className="truncate">{domain(url)}</PreviewText>
-          </PreviewTextReveal>
-        </PreviewCard>
+        <InsetPreviewCard
+          headerPosition="bottom"
+          isLoading={props.isLoading}
+          sample={
+            <>
+              <PreviewTitle>{SAMPLE_TITLE}</PreviewTitle>
+              <PreviewText>{SAMPLE_DOMAIN}</PreviewText>
+            </>
+          }
+          media={
+            hasVideo && !props.isLoading ? (
+              <video
+                src={og?.video}
+                poster={hasImage ? og?.image : undefined}
+                autoPlay
+                muted
+                loop
+                playsInline
+                {...tagAttributes('og:video')}
+                className="block aspect-[1.91/1] w-full shrink-0 rounded-lg bg-black object-cover outline-1 -outline-offset-1 outline-black/5"
+              />
+            ) : (
+              <OGImage
+                src={og?.image ?? ''}
+                isValidImage={og?.isValidImage ?? false}
+                className="aspect-[1.91/1] w-full rounded-lg"
+                isLoading={props.isLoading}
+                tag="og:image"
+              />
+            )
+          }
+        >
+          <PreviewTitle tag={og?.title ? 'og:title' : null}>
+            {og?.title || '—'}
+          </PreviewTitle>
+          <PreviewText className="truncate">{domain(url)}</PreviewText>
+        </InsetPreviewCard>
       )}
     </PlatformSection>
   )

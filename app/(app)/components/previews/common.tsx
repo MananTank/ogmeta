@@ -158,6 +158,36 @@ export function PreviewTextReveal(props: {
   )
 }
 
+/** Padded card with rounded media, and the text reveal above or below it. */
+export function InsetPreviewCard(props: {
+  headerPosition: 'top' | 'bottom'
+  isLoading: boolean
+  sample: React.ReactNode
+  media?: React.ReactNode
+  children: React.ReactNode
+}) {
+  const header = (
+    <PreviewTextReveal
+      isLoading={props.isLoading}
+      sample={props.sample}
+      className={cn(
+        'p-3',
+        props.media && (props.headerPosition === 'top' ? 'mb-2' : 'mt-2')
+      )}
+    >
+      {props.children}
+    </PreviewTextReveal>
+  )
+
+  return (
+    <PreviewCard className="w-[calc(var(--og-image-width)+16px)] p-2">
+      {props.headerPosition === 'top' && header}
+      {props.media}
+      {props.headerPosition === 'bottom' && header}
+    </PreviewCard>
+  )
+}
+
 export const SAMPLE_TITLE = 'A typical title of a linked page'
 export const SAMPLE_DESCRIPTION =
   'A typical description of a linked page, about one line long'

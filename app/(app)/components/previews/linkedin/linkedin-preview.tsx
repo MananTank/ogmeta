@@ -48,23 +48,25 @@ export function LinkedInPreview(props: PlatformPreviewsProps) {
           )}
           <PreviewTextReveal
             isLoading={props.isLoading || !effective}
-            className="min-w-0 flex-1 self-center px-3 py-1.5"
+            className="min-w-0 flex-1 self-center py-1.5 pr-3 pl-5"
             sample={
               <>
-                <PreviewTitle>{SAMPLE_TITLE}</PreviewTitle>
-                <PreviewText>{SAMPLE_DOMAIN}</PreviewText>
+                <PreviewTitle className="text-sm">{SAMPLE_TITLE}</PreviewTitle>
+                <PreviewText className="text-sm">{SAMPLE_DOMAIN}</PreviewText>
               </>
             }
           >
             {effective && (
               <>
-                <PreviewTitle tag={effective.titleTag}>
+                <PreviewTitle className="text-sm" tag={effective.titleTag}>
                   {effective.title}
                 </PreviewTitle>
-                <PreviewText className="truncate">{domain(url)}</PreviewText>
+                <PreviewText className="truncate text-sm">
+                  {domain(url)}
+                </PreviewText>
                 {!effective.showImage && effective.description ? (
                   <PreviewText
-                    className="line-clamp-3"
+                    className="line-clamp-3 text-sm"
                     tag={effective.descriptionTag}
                   >
                     {effective.description}

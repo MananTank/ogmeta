@@ -3,11 +3,10 @@
 import { type DocumentMetadata } from '@/lib/og-types'
 import {
   domain,
+  InsetPreviewCard,
   OGImage,
   PlatformSection,
-  PreviewCard,
   PreviewText,
-  PreviewTextReveal,
   PreviewTitle,
   SAMPLE_DOMAIN,
   SAMPLE_TITLE,
@@ -36,46 +35,49 @@ export function FacebookPreview(props: PlatformPreviewsProps) {
       noPreview={whyNoPreview(props, "The page couldn't be fetched")}
     >
       {showLinkCard && (
-        <PreviewCard className="w-(--og-image-width)">
-          {props.isLoading || fb?.imageMode === 'large' ? (
-            <OGImage
-              src={fb?.imageSrc ?? ''}
-              isValidImage
-              className="aspect-[1.91/1] w-full"
-              isLoading={props.isLoading}
-              tag="og:image"
-            />
-          ) : fb?.imageMode === 'broken' ? (
-            <div className="bg-muted aspect-[1.91/1] w-full" aria-hidden />
-          ) : null}
-          <PreviewTextReveal
-            isLoading={props.isLoading || !fb}
-            className="px-4 py-3"
-            sample={
-              <>
-                <PreviewText>{SAMPLE_DOMAIN}</PreviewText>
-                <PreviewTitle>{SAMPLE_TITLE}</PreviewTitle>
-              </>
-            }
-          >
-            {fb && (
-              <>
-                <PreviewText className="truncate">{domain(url)}</PreviewText>
-                <PreviewTitle tag={fb.title ? fb.titleTag : URL_TAG}>
-                  {fb.title || domain(url)}
-                </PreviewTitle>
-                {fb.description ? (
-                  <PreviewText
-                    className="line-clamp-1 sm:hidden"
-                    tag={fb.descriptionTag}
-                  >
-                    {fb.description}
-                  </PreviewText>
-                ) : null}
-              </>
-            )}
-          </PreviewTextReveal>
-        </PreviewCard>
+        <InsetPreviewCard
+          headerPosition="bottom"
+          isLoading={props.isLoading || !fb}
+          sample={
+            <>
+              <PreviewText>{SAMPLE_DOMAIN}</PreviewText>
+              <PreviewTitle>{SAMPLE_TITLE}</PreviewTitle>
+            </>
+          }
+          media={
+            props.isLoading || fb?.imageMode === 'large' ? (
+              <OGImage
+                src={fb?.imageSrc ?? ''}
+                isValidImage
+                className="aspect-[1.91/1] w-full rounded-lg"
+                isLoading={props.isLoading}
+                tag="og:image"
+              />
+            ) : fb?.imageMode === 'broken' ? (
+              <div
+                className="bg-muted aspect-[1.91/1] w-full rounded-lg"
+                aria-hidden
+              />
+            ) : null
+          }
+        >
+          {fb && (
+            <>
+              <PreviewText className="truncate">{domain(url)}</PreviewText>
+              <PreviewTitle tag={fb.title ? fb.titleTag : URL_TAG}>
+                {fb.title || domain(url)}
+              </PreviewTitle>
+              {fb.description ? (
+                <PreviewText
+                  className="line-clamp-1 sm:hidden"
+                  tag={fb.descriptionTag}
+                >
+                  {fb.description}
+                </PreviewText>
+              ) : null}
+            </>
+          )}
+        </InsetPreviewCard>
       )}
     </PlatformSection>
   )

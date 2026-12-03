@@ -3,11 +3,10 @@
 import { truncate } from '@/lib/utils'
 import { type DocumentMetadata } from '@/lib/og-types'
 import {
+  InsetPreviewCard,
   OGImage,
   PlatformSection,
-  PreviewCard,
   PreviewText,
-  PreviewTextReveal,
   PreviewTitle,
   SAMPLE_DESCRIPTION,
   SAMPLE_TITLE,
@@ -68,36 +67,39 @@ export function DiscordPreview(props: PlatformPreviewsProps) {
       )}
     >
       {showEmbed && (
-        <PreviewCard className="w-[calc(var(--og-image-width)+16px)] p-2">
-          <PreviewTextReveal
-            isLoading={props.isLoading}
-            className="px-3 pt-2.5 pb-4"
-            sample={
-              <>
-                <PreviewTitle>{SAMPLE_TITLE}</PreviewTitle>
-                <PreviewText>{SAMPLE_DESCRIPTION}</PreviewText>
-              </>
-            }
+        <InsetPreviewCard
+          headerPosition="top"
+          isLoading={props.isLoading}
+          sample={
+            <>
+              <PreviewTitle className="text-sm">{SAMPLE_TITLE}</PreviewTitle>
+              <PreviewText className="text-sm">{SAMPLE_DESCRIPTION}</PreviewText>
+            </>
+          }
+          media={
+            (props.isLoading || showRichUnfurl) && (
+              <OGImage
+                src={unfurlImage}
+                isValidImage={unfurlImageValid}
+                className="aspect-[1.91/1] w-full rounded-lg"
+                isLoading={props.isLoading}
+                tag={data?.imageTag}
+              />
+            )
+          }
+        >
+          <PreviewTitle
+            className="line-clamp-none text-sm"
+            tag={data?.titleTag}
           >
-            <PreviewTitle className="line-clamp-none" tag={data?.titleTag}>
-              {truncate(unfurlTitle, DISCORD_EMBED_TITLE_MAX)}
-            </PreviewTitle>
-            {hasDescription && (
-              <PreviewText tag={data?.descriptionTag}>
-                {truncate(unfurlDescription, DISCORD_EMBED_DESCRIPTION_MAX)}
-              </PreviewText>
-            )}
-          </PreviewTextReveal>
-          {(props.isLoading || showRichUnfurl) && (
-            <OGImage
-              src={unfurlImage}
-              isValidImage={unfurlImageValid}
-              className="aspect-[1.91/1] w-full rounded-lg"
-              isLoading={props.isLoading}
-              tag={data?.imageTag}
-            />
+            {truncate(unfurlTitle, DISCORD_EMBED_TITLE_MAX)}
+          </PreviewTitle>
+          {hasDescription && (
+            <PreviewText className="text-sm" tag={data?.descriptionTag}>
+              {truncate(unfurlDescription, DISCORD_EMBED_DESCRIPTION_MAX)}
+            </PreviewText>
           )}
-        </PreviewCard>
+        </InsetPreviewCard>
       )}
     </PlatformSection>
   )

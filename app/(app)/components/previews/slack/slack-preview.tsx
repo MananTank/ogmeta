@@ -1,11 +1,10 @@
 'use client'
 
 import {
+  InsetPreviewCard,
   OGImage,
   PlatformSection,
-  PreviewCard,
   PreviewText,
-  PreviewTextReveal,
   PreviewTitle,
   SAMPLE_DESCRIPTION,
   SAMPLE_TITLE,
@@ -69,39 +68,39 @@ export function SlackPreview(props: PlatformPreviewsProps) {
       )}
     >
       {showEmbed && (
-        <PreviewCard className="w-[calc(var(--og-image-width)+16px)] p-2">
-          <PreviewTextReveal
-            isLoading={props.isLoading}
-            className="px-3 pt-2.5 pb-4"
-            sample={
-              <>
-                <PreviewTitle>{SAMPLE_TITLE}</PreviewTitle>
-                <PreviewText>{SAMPLE_DESCRIPTION}</PreviewText>
-              </>
-            }
-          >
-            {hasTitle && (
-              <PreviewTitle className="line-clamp-1" tag={slack?.titleTag}>
-                {unfurlTitle}
-              </PreviewTitle>
-            )}
-            {hasDescription && (
-              <PreviewText className="line-clamp-2" tag={slack?.descriptionTag}>
-                {unfurlDescription}
-              </PreviewText>
-            )}
-          </PreviewTextReveal>
-          {(props.isLoading || !showSmallUnfurl) && (
-            <OGImage
-              src={unfurlImage}
-              isValidImage={unfurlImageValid}
-              className="aspect-[1.91/1] w-full rounded-lg"
-              isLoading={props.isLoading}
-              animateGif
-              tag={slack?.imageTag}
-            />
+        <InsetPreviewCard
+          headerPosition="top"
+          isLoading={props.isLoading}
+          sample={
+            <>
+              <PreviewTitle>{SAMPLE_TITLE}</PreviewTitle>
+              <PreviewText>{SAMPLE_DESCRIPTION}</PreviewText>
+            </>
+          }
+          media={
+            (props.isLoading || !showSmallUnfurl) && (
+              <OGImage
+                src={unfurlImage}
+                isValidImage={unfurlImageValid}
+                className="aspect-[1.91/1] w-full rounded-lg"
+                isLoading={props.isLoading}
+                animateGif
+                tag={slack?.imageTag}
+              />
+            )
+          }
+        >
+          {hasTitle && (
+            <PreviewTitle className="line-clamp-1" tag={slack?.titleTag}>
+              {unfurlTitle}
+            </PreviewTitle>
           )}
-        </PreviewCard>
+          {hasDescription && (
+            <PreviewText className="line-clamp-2" tag={slack?.descriptionTag}>
+              {unfurlDescription}
+            </PreviewText>
+          )}
+        </InsetPreviewCard>
       )}
     </PlatformSection>
   )
