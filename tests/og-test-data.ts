@@ -1,14 +1,17 @@
 import type { Metadata } from 'next'
+import { joyful } from 'joyful'
 
 type Content = 'none' | 'short' | 'long'
 type Image = 'none' | '1/1' | '1200/630' | 'broken'
-type OGType = 'website' | 'article'
+type Video = 'none' | '1200/630' | 'broken'
+type OGType = 'website' | 'article' | 'video.other'
 type TwitterCardType = 'summary' | 'summary_large_image' | 'none'
 
 type OGMetadataOptions = {
   title: Content
   desc: Content
   image: Image
+  video?: Video
   type: OGType
   url?: string
 }
@@ -66,37 +69,77 @@ export function isTwitterEntirelyOmitted(
   )
 }
 
-/** `<title>` and standalone meta description, distinct from OG/Twitter strings. */
-const HTML_SHORT_TITLE = 'Document title (short)'
-const HTML_LONG_TITLE =
-  'Document title long: ' +
-  'A long HTML document title for the <title> element. '.repeat(14).trim()
+/** Long enough to hit every platform's truncation, such as Slack's 700 character limit */
+const LONG_TITLE_LENGTH = 700
+const LONG_DESCRIPTION_LENGTH = 900
 
-const HTML_SHORT_DESCRIPTION = 'Meta description (short)'
-const HTML_LONG_DESCRIPTION =
-  'Meta description long: ' +
-  'A long HTML meta description (name=description). '.repeat(18).trim()
+/**
+ * Text for the tag named `label`, different for each tag and length.
+ * joyful picks words with Math.random and takes no seed, so this swaps in a seeded one:
+ * otherwise the page's tags, its previews and each build would all differ.
+ */
+function fixtureText(label: string, minLength?: number): string {
+  const random = Math.random
+  Math.random = seededRandom(`${label}:${minLength ?? 0}`)
+  try {
+    if (!minLength) return phrase(3)
+    const sentences: string[] = []
+    for (let i = 0; sentences.join(' ').length < minLength; i++) {
+      sentences.push(`${phrase(4 + (i % 4))}.`)
+    }
+    return sentences.join(' ')
+  } finally {
+    Math.random = random
+  }
+}
+
+function phrase(words: number) {
+  const text = joyful({ segments: words, separator: ' ' })
+  return text[0].toUpperCase() + text.slice(1)
+}
+
+/** mulberry32, seeded with a hash of `seed` */
+function seededRandom(seed: string) {
+  let state = 0
+  for (const char of seed)
+    state = (Math.imul(31, state) + char.charCodeAt(0)) | 0
+  return () => {
+    state = (state + 0x6d2b79f5) | 0
+    let t = Math.imul(state ^ (state >>> 15), 1 | state)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** `<title>` and standalone meta description, distinct from OG/Twitter strings. */
+const HTML_SHORT_TITLE = fixtureText('Document title')
+const HTML_LONG_TITLE = fixtureText('Document title', LONG_TITLE_LENGTH)
+
+const HTML_SHORT_DESCRIPTION = fixtureText('Meta description')
+const HTML_LONG_DESCRIPTION = fixtureText(
+  'Meta description',
+  LONG_DESCRIPTION_LENGTH
+)
 
 /** `og:title` / `og:description` */
-const OG_SHORT_TITLE = 'og:title (short)'
-const OG_LONG_TITLE =
-  'og:title long: ' + 'A long Open Graph title for og:title. '.repeat(14).trim()
+const OG_SHORT_TITLE = fixtureText('og:title')
+const OG_LONG_TITLE = fixtureText('og:title', LONG_TITLE_LENGTH)
 
-const OG_SHORT_DESCRIPTION = 'og:description (short)'
-const OG_LONG_DESCRIPTION =
-  'og:description long: ' +
-  'A long Open Graph description for og:description. '.repeat(18).trim()
+const OG_SHORT_DESCRIPTION = fixtureText('og:description')
+const OG_LONG_DESCRIPTION = fixtureText(
+  'og:description',
+  LONG_DESCRIPTION_LENGTH
+)
 
 /** `twitter:title` / `twitter:description` */
-const TWITTER_SHORT_TITLE = 'twitter:title (short)'
-const TWITTER_LONG_TITLE =
-  'twitter:title long: ' +
-  'A long Twitter Card title for twitter:title. '.repeat(14).trim()
+const TWITTER_SHORT_TITLE = fixtureText('twitter:title')
+const TWITTER_LONG_TITLE = fixtureText('twitter:title', LONG_TITLE_LENGTH)
 
-const TWITTER_SHORT_DESCRIPTION = 'twitter:description (short)'
-const TWITTER_LONG_DESCRIPTION =
-  'twitter:description long: ' +
-  'A long Twitter Card description for twitter:description. '.repeat(18).trim()
+const TWITTER_SHORT_DESCRIPTION = fixtureText('twitter:description')
+const TWITTER_LONG_DESCRIPTION = fixtureText(
+  'twitter:description',
+  LONG_DESCRIPTION_LENGTH
+)
 
 type ContentSource = 'html' | 'og' | 'twitter'
 
@@ -127,7 +170,12 @@ export function getContent(
 }
 
 export function hasAnyOg(og: OGMetadataOptions): boolean {
-  return og.title !== 'none' || og.desc !== 'none' || og.image !== 'none'
+  return (
+    og.title !== 'none' ||
+    og.desc !== 'none' ||
+    og.image !== 'none' ||
+    ogVideoPath(og.video) !== null
+  )
 }
 
 /** Public path under `/public` for fixture images (resolved with `metadataBase`). */
@@ -141,6 +189,18 @@ export function ogImagePath(image: Image): string | null {
       return '/og-test/1200-630.png'
     case 'broken':
       return '/og-test/this-file-does-not-exist-ogmeta.png'
+    default:
+      return null
+  }
+}
+
+/** Public path under `/public` for fixture videos, or `null` when omitted. */
+export function ogVideoPath(video: Video | undefined): string | null {
+  switch (video) {
+    case '1200/630':
+      return '/og-test/1200-630.mp4'
+    case 'broken':
+      return '/og-test/this-file-does-not-exist-ogmeta.mp4'
     default:
       return null
   }
@@ -230,6 +290,7 @@ export function generateNextjsMetadata(
     const ogDesc = getContent('description', og.desc, 'og')
 
     const ogImagePathname = og.image !== 'none' ? ogImagePath(og.image) : null
+    const ogVideoPathname = ogVideoPath(og.video)
 
     metadata.openGraph = {
       type: og.type,
@@ -238,6 +299,19 @@ export function generateNextjsMetadata(
       ...(ogTitle ? { title: ogTitle } : {}),
       ...(ogDesc ? { description: ogDesc } : {}),
       ...(ogImagePathname ? { images: [{ url: ogImagePathname }] } : {}),
+      ...(ogVideoPathname
+        ? {
+            videos: [
+              {
+                // Next resolves image URLs against metadataBase, but not video URLs
+                url: new URL(ogVideoPathname, metadataBase).href,
+                type: 'video/mp4',
+                width: 1200,
+                height: 630,
+              },
+            ],
+          }
+        : {}),
     }
   }
 

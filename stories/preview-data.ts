@@ -2,7 +2,7 @@ import type { PlatformPreviewsProps } from '@/app/(app)/components/previews/type
 import {
   ogTestFixturePageUrl,
   ogTestFixtureToPlatformPreviewsProps,
-} from '@/stories/og-test-fixture-preview'
+} from '@/tests/og-test-fixture-preview'
 import {
   OG_TEST_FIXTURES,
   OG_TEST_INVALID_URL_INPUT,

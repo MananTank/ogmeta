@@ -2,14 +2,16 @@
 
 import {
   OGImage,
-  PlainUrl,
   PlatformSection,
   PreviewCard,
   PreviewText,
   PreviewTitle,
+  TagName,
   domain,
+  whyNoPreview,
 } from '../common'
 import { TwitterBrokenImageIcon } from './icons'
+import { DOC_TITLE_TAG, tagAttributes, URL_TAG, type Tag } from '../tags'
 import type { PlatformPreviewsProps } from '../types'
 import { effectiveTwitterPreview } from './utils'
 
@@ -19,8 +21,11 @@ export function TwitterPreview(props: PlatformPreviewsProps) {
     ? effectiveTwitterPreview(props.data)
     : {
         title: '',
+        titleTag: null,
         description: '',
+        descriptionTag: null,
         image: '',
+        imageTag: null,
         isValidImage: false,
         card: undefined as string | undefined,
       }
@@ -55,9 +60,28 @@ export function TwitterPreview(props: PlatformPreviewsProps) {
     (props.isLoading || hasLargeSummaryLargeImageCard) && showPreview
 
   return (
-    <PlatformSection name="Twitter">
-      {!showPreview && <PlainUrl url={url} isValidUrl={props.isValidUrl} />}
-
+    <PlatformSection
+      name="Twitter"
+      hasPreview={Boolean(showPreview)}
+      noPreview={whyNoPreview(
+        props,
+        !card ? (
+          <>
+            Twitter only shows a card when the page sets{' '}
+            <TagName>twitter:card</TagName>
+          </>
+        ) : card === 'none' ? (
+          <>
+            The page sets <TagName>twitter:card</TagName> to none
+          </>
+        ) : (
+          <>
+            Twitter needs a title from <TagName>twitter:title</TagName>,{' '}
+            <TagName>og:title</TagName> or <TagName>{DOC_TITLE_TAG}</TagName>
+          </>
+        )
+      )}
+    >
       {showLargePreview && (
         <div className="shadow-float relative w-(--og-image-width) rounded-2xl">
           <OGImage
@@ -65,9 +89,13 @@ export function TwitterPreview(props: PlatformPreviewsProps) {
             isValidImage={isValidImage}
             className="aspect-[1.91/1] w-full rounded-2xl outline-0"
             isLoading={props.isLoading}
+            tag={twitter.imageTag}
           />
           {!props.isLoading && title && (
-            <span className="absolute bottom-2 left-2 max-w-[calc(100%-16px)] truncate rounded-lg bg-black/60 px-2.5 py-1 text-[13px] leading-[18px] font-medium text-white backdrop-blur-md">
+            <span
+              {...tagAttributes(twitter.titleTag)}
+              className="absolute bottom-2 left-2 max-w-[calc(100%-16px)] truncate rounded-lg bg-black/60 px-2.5 py-1 text-[13px] leading-[18px] font-medium text-white backdrop-blur-md"
+            >
               {title}
             </span>
           )}
@@ -81,7 +109,10 @@ export function TwitterPreview(props: PlatformPreviewsProps) {
           isLoading={props.isLoading}
           url={url}
           title={title}
+          titleTag={twitter.titleTag}
           description={description}
+          descriptionTag={twitter.descriptionTag}
+          imageTag={twitter.imageTag}
         />
       )}
     </PlatformSection>
@@ -94,7 +125,10 @@ function TwitterSmallPreview(props: {
   isLoading: boolean
   url: string
   title: string
+  titleTag: Tag | null
   description: string
+  descriptionTag: Tag | null
+  imageTag: Tag | null
 }) {
   const showImage = props.image && props.isValidImage && !props.isLoading
 
@@ -106,6 +140,7 @@ function TwitterSmallPreview(props: {
           isValidImage={props.isValidImage}
           className="size-28 shrink-0 rounded-lg @sm/preview:size-36"
           isLoading={props.isLoading}
+          tag={props.imageTag}
         />
       ) : (
         <div className="bg-muted flex size-28 shrink-0 items-center justify-center rounded-lg @sm/preview:size-36">
@@ -114,10 +149,14 @@ function TwitterSmallPreview(props: {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-3">
-        <PreviewText className="truncate">{domain(props.url)}</PreviewText>
-        <PreviewTitle className="line-clamp-1">{props.title}</PreviewTitle>
+        <PreviewText className="truncate" tag={URL_TAG}>
+          {domain(props.url)}
+        </PreviewText>
+        <PreviewTitle className="line-clamp-1" tag={props.titleTag}>
+          {props.title}
+        </PreviewTitle>
         {props.description && (
-          <PreviewText className="line-clamp-2">
+          <PreviewText className="line-clamp-2" tag={props.descriptionTag}>
             {props.description}
           </PreviewText>
         )}

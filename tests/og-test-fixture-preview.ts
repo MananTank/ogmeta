@@ -7,10 +7,9 @@ import {
   hasAnyOg,
   isTwitterEntirelyOmitted,
   ogImagePath,
+  ogVideoPath,
   twitterImagePath,
 } from '@/tests/og-test-data'
-
-const EXAMPLE_FAVICON = 'https://vercel.com/favicon.ico'
 
 export function ogTestFixturePageUrl(fixtureSlug: string): string {
   return `https://ogmeta.app/tests/${fixtureSlug}`
@@ -32,6 +31,9 @@ export function generateAPIData(
     description: '',
     image: '',
     isValidImage: false,
+    isGifImage: false,
+    video: '',
+    isValidVideo: false,
     siteName: '',
   }
 
@@ -42,6 +44,9 @@ export function generateAPIData(
     const ogPath = og.image !== 'none' ? ogImagePath(og.image) : null
     openGraph.image = ogPath ? new URL(ogPath, metadataBase).href : ''
     openGraph.isValidImage = og.image !== 'none' && og.image !== 'broken'
+    const ogVideo = ogVideoPath(og.video)
+    openGraph.video = ogVideo ? new URL(ogVideo, metadataBase).href : ''
+    openGraph.isValidVideo = og.video === '1200/630'
     openGraph.siteName = 'Site Name'
   }
 
@@ -50,6 +55,7 @@ export function generateAPIData(
     description: '',
     image: '',
     isValidImage: false,
+    isGifImage: false,
     card: '',
     site: '',
   }
@@ -74,7 +80,7 @@ export function generateAPIData(
     doc,
     openGraph,
     twitter,
-    favicon: EXAMPLE_FAVICON,
+    favicon: new URL('/favicon.ico', metadataBase).href,
   }
 }
 

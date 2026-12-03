@@ -2,7 +2,6 @@
 
 import {
   OGImage,
-  PlainUrl,
   PlatformSection,
   PreviewCard,
   PreviewText,
@@ -10,11 +9,12 @@ import {
   PreviewTitle,
   SAMPLE_DESCRIPTION,
   SAMPLE_TITLE,
+  TagName,
+  whyNoPreview,
 } from './common'
 import type { PlatformPreviewsProps } from './types'
 
 export function WhatsAppPreview(props: PlatformPreviewsProps) {
-  const url = props.data?.url ?? props.urlInput ?? ''
   const og = props.data?.openGraph
   const showPreview =
     props.isValidUrl &&
@@ -22,9 +22,24 @@ export function WhatsAppPreview(props: PlatformPreviewsProps) {
     (props.isLoading || (og?.image && og.isValidImage))
 
   return (
-    <PlatformSection name="WhatsApp">
-      {!showPreview && <PlainUrl url={url} isValidUrl={props.isValidUrl} />}
-
+    <PlatformSection
+      name="WhatsApp"
+      hasPreview={Boolean(showPreview)}
+      noPreview={whyNoPreview(
+        props,
+        og?.image?.trim() ? (
+          <>
+            The image in <TagName>og:image</TagName> couldn&apos;t be loaded,
+            and WhatsApp shows no preview without one
+          </>
+        ) : (
+          <>
+            WhatsApp only shows a preview when the page sets{' '}
+            <TagName>og:image</TagName>
+          </>
+        )
+      )}
+    >
       {showPreview && (
         <PreviewCard className="w-(--og-image-width)">
           <OGImage
@@ -32,6 +47,7 @@ export function WhatsAppPreview(props: PlatformPreviewsProps) {
             isValidImage={og?.isValidImage ?? false}
             className="aspect-[1.91/1] w-full"
             isLoading={props.isLoading}
+            tag="og:image"
           />
           <PreviewTextReveal
             isLoading={props.isLoading}
@@ -43,11 +59,14 @@ export function WhatsAppPreview(props: PlatformPreviewsProps) {
               </>
             }
           >
-            <PreviewTitle className="line-clamp-none">
+            <PreviewTitle
+              className="line-clamp-none"
+              tag={og?.title ? 'og:title' : null}
+            >
               {og?.title || '—'}
             </PreviewTitle>
             {og?.description && (
-              <PreviewText className="line-clamp-5">
+              <PreviewText className="line-clamp-5" tag="og:description">
                 {og.description}
               </PreviewText>
             )}
