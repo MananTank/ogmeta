@@ -13,6 +13,7 @@ import {
   SAMPLE_DESCRIPTION,
   SAMPLE_TITLE,
 } from '../common'
+import { DOC_DESCRIPTION_TAG, DOC_TITLE_TAG, firstTagged } from '../tags'
 import type { PlatformPreviewsProps } from '../types'
 
 const DISCORD_EMBED_TITLE_MAX = 70
@@ -57,11 +58,11 @@ export function DiscordPreview(props: PlatformPreviewsProps) {
               </>
             }
           >
-            <PreviewTitle className="line-clamp-none">
+            <PreviewTitle className="line-clamp-none" tag={data?.titleTag}>
               {truncate(unfurlTitle, DISCORD_EMBED_TITLE_MAX)}
             </PreviewTitle>
             {hasDescription && (
-              <PreviewText>
+              <PreviewText tag={data?.descriptionTag}>
                 {truncate(unfurlDescription, DISCORD_EMBED_DESCRIPTION_MAX)}
               </PreviewText>
             )}
@@ -72,6 +73,7 @@ export function DiscordPreview(props: PlatformPreviewsProps) {
               isValidImage={unfurlImageValid}
               className="aspect-[1.91/1] w-full rounded-lg"
               isLoading={props.isLoading}
+              tag={data?.imageTag}
             />
           )}
         </PreviewCard>
@@ -82,23 +84,39 @@ export function DiscordPreview(props: PlatformPreviewsProps) {
 
 function effectiveDiscordPreview(data: DocumentMetadata): {
   title: string
+  titleTag: string | null
   description: string
+  descriptionTag: string | null
   image: string
+  imageTag: string | null
   isValidImage: boolean
 } {
   const og = data.openGraph
   const tw = data.twitter
-  const docTitle = data.doc.title?.trim() ?? ''
-  const docDesc = data.doc.description?.trim() ?? ''
 
-  const title = og.title?.trim() || tw.title?.trim() || docTitle
-  const description =
-    og.description?.trim() || tw.description?.trim() || docDesc
+  const title = firstTagged([
+    [og.title, 'og:title'],
+    [tw.title, 'twitter:title'],
+    [data.doc.title, DOC_TITLE_TAG],
+  ])
+  const description = firstTagged([
+    [og.description, 'og:description'],
+    [tw.description, 'twitter:description'],
+    [data.doc.description, DOC_DESCRIPTION_TAG],
+  ])
 
   const hasOgImage = Boolean(og.image?.trim()) && og.isValidImage
   const hasTwImage = Boolean(tw.image?.trim()) && tw.isValidImage
   const image = hasOgImage ? og.image : hasTwImage ? tw.image : ''
   const isValidImage = hasOgImage || hasTwImage
 
-  return { title, description, image, isValidImage }
+  return {
+    title: title.value,
+    titleTag: title.tag,
+    description: description.value,
+    descriptionTag: description.tag,
+    image,
+    imageTag: hasOgImage ? 'og:image' : hasTwImage ? 'twitter:image' : null,
+    isValidImage,
+  }
 }

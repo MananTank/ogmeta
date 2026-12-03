@@ -38,6 +38,7 @@ export function IMessagePreview(props: PlatformPreviewsProps) {
               muted
               loop
               playsInline
+              data-tag="og:video"
               className="block aspect-[1.91/1] w-full shrink-0 bg-black object-cover outline-1 -outline-offset-1 outline-black/5"
             />
           ) : (
@@ -46,6 +47,7 @@ export function IMessagePreview(props: PlatformPreviewsProps) {
               isValidImage={og?.isValidImage ?? false}
               className="aspect-[1.91/1] w-full"
               isLoading={props.isLoading}
+              tag="og:image"
             />
           )}
           <PreviewTextReveal
@@ -58,7 +60,9 @@ export function IMessagePreview(props: PlatformPreviewsProps) {
               </>
             }
           >
-            <PreviewTitle>{og?.title || '—'}</PreviewTitle>
+            <PreviewTitle tag={og?.title ? 'og:title' : null}>
+              {og?.title || '—'}
+            </PreviewTitle>
             <PreviewText className="truncate">{domain(url)}</PreviewText>
           </PreviewTextReveal>
         </PreviewCard>

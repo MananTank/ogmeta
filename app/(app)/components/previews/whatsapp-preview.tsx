@@ -32,6 +32,7 @@ export function WhatsAppPreview(props: PlatformPreviewsProps) {
             isValidImage={og?.isValidImage ?? false}
             className="aspect-[1.91/1] w-full"
             isLoading={props.isLoading}
+            tag="og:image"
           />
           <PreviewTextReveal
             isLoading={props.isLoading}
@@ -43,11 +44,14 @@ export function WhatsAppPreview(props: PlatformPreviewsProps) {
               </>
             }
           >
-            <PreviewTitle className="line-clamp-none">
+            <PreviewTitle
+              className="line-clamp-none"
+              tag={og?.title ? 'og:title' : null}
+            >
               {og?.title || '—'}
             </PreviewTitle>
             {og?.description && (
-              <PreviewText className="line-clamp-5">
+              <PreviewText className="line-clamp-5" tag="og:description">
                 {og.description}
               </PreviewText>
             )}

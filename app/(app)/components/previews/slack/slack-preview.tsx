@@ -13,20 +13,21 @@ import {
   SAMPLE_TITLE,
 } from '../common'
 import { type DocumentMetadata } from '@/lib/og-types'
+import { DOC_DESCRIPTION_TAG, DOC_TITLE_TAG, firstTagged } from '../tags'
 import type { PlatformPreviewsProps } from '../types'
 
 /** Slack shows up to this many characters before "… Show more". */
 const SLACK_UNFURL_DESCRIPTION_MAX = 700
 
-function SlackUnfurlDescription(props: { text: string }) {
+function SlackUnfurlDescription(props: { text: string; tag: string | null }) {
   const [expanded, setExpanded] = useState(false)
 
   if (props.text.length <= SLACK_UNFURL_DESCRIPTION_MAX) {
-    return <PreviewText>{props.text}</PreviewText>
+    return <PreviewText tag={props.tag}>{props.text}</PreviewText>
   }
 
   return (
-    <PreviewText>
+    <PreviewText tag={props.tag}>
       {expanded
         ? props.text
         : `${props.text.slice(0, SLACK_UNFURL_DESCRIPTION_MAX)}…`}{' '}
@@ -81,12 +82,15 @@ export function SlackPreview(props: PlatformPreviewsProps) {
             }
           >
             {hasTitle && (
-              <PreviewTitle className="line-clamp-none">
+              <PreviewTitle className="line-clamp-none" tag={slack?.titleTag}>
                 {unfurlTitle}
               </PreviewTitle>
             )}
             {hasDescription && (
-              <SlackUnfurlDescription text={unfurlDescription} />
+              <SlackUnfurlDescription
+                text={unfurlDescription}
+                tag={slack?.descriptionTag ?? null}
+              />
             )}
           </PreviewTextReveal>
           {(props.isLoading || !showSmallUnfurl) && (
@@ -96,6 +100,7 @@ export function SlackPreview(props: PlatformPreviewsProps) {
               className="aspect-[1.91/1] w-full rounded-lg"
               isLoading={props.isLoading}
               animateGif
+              tag={slack?.imageTag}
             />
           )}
         </PreviewCard>
@@ -106,23 +111,39 @@ export function SlackPreview(props: PlatformPreviewsProps) {
 
 function effectiveSlackPreview(data: DocumentMetadata): {
   title: string
+  titleTag: string | null
   description: string
+  descriptionTag: string | null
   image: string
+  imageTag: string | null
   isValidImage: boolean
 } {
   const og = data.openGraph
   const tw = data.twitter
-  const docTitle = data.doc.title?.trim() ?? ''
-  const docDesc = data.doc.description?.trim() ?? ''
 
-  const title = og.title?.trim() || tw.title?.trim() || docTitle
-  const description =
-    og.description?.trim() || tw.description?.trim() || docDesc
+  const title = firstTagged([
+    [og.title, 'og:title'],
+    [tw.title, 'twitter:title'],
+    [data.doc.title, DOC_TITLE_TAG],
+  ])
+  const description = firstTagged([
+    [og.description, 'og:description'],
+    [tw.description, 'twitter:description'],
+    [data.doc.description, DOC_DESCRIPTION_TAG],
+  ])
 
   const hasOgImage = Boolean(og.image?.trim()) && og.isValidImage
   const hasTwImage = Boolean(tw.image?.trim()) && tw.isValidImage
   const image = hasOgImage ? og.image : hasTwImage ? tw.image : ''
   const isValidImage = hasOgImage || hasTwImage
 
-  return { title, description, image, isValidImage }
+  return {
+    title: title.value,
+    titleTag: title.tag,
+    description: description.value,
+    descriptionTag: description.tag,
+    image,
+    imageTag: hasOgImage ? 'og:image' : hasTwImage ? 'twitter:image' : null,
+    isValidImage,
+  }
 }

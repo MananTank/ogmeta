@@ -1,9 +1,10 @@
 'use client'
 
 import * as React from 'react'
-import { ImageIcon } from 'lucide-react'
+import { ImageIcon, ScanTextIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Skeleton } from 'skullet/react'
+import { AnnotationOverlay } from './annotation-overlay'
 import type { PlatformName } from './types'
 
 export function domain(url: string) {
@@ -18,7 +19,6 @@ export function domain(url: string) {
 export const GifImagesContext = React.createContext<ReadonlySet<string>>(
   new Set()
 )
-
 /** True once `src` is downloaded and decoded, or has failed to load. */
 function useImageSettled(src: string | null) {
   const [settledSrc, setSettledSrc] = React.useState<string | null>(null)
@@ -48,6 +48,7 @@ export function OGImage(props: {
   isLoading?: boolean
   /** Plays a GIF on repeat, for platforms that animate them. Otherwise shows its first frame. */
   animateGif?: boolean
+  tag?: string | null
 }) {
   const hasImage = Boolean(props.src && props.isValidImage)
   const src = React.useContext(GifImagesContext).has(props.src)
@@ -67,6 +68,7 @@ export function OGImage(props: {
         <img
           src={src}
           alt="og preview"
+          data-tag={props.tag ?? undefined}
           className={cn(
             'block object-cover outline-1 -outline-offset-1 outline-black/5',
             props.className
@@ -104,10 +106,12 @@ export function PreviewCard(props: {
 
 export function PreviewTitle(props: {
   className?: string
+  tag?: string | null
   children: React.ReactNode
 }) {
   return (
     <p
+      data-tag={props.tag ?? undefined}
       className={cn(
         'text-foreground line-clamp-2 text-[15px] leading-5 font-medium tracking-[-0.24px] text-pretty',
         props.className
@@ -121,10 +125,12 @@ export function PreviewTitle(props: {
 /** Descriptions and domains. */
 export function PreviewText(props: {
   className?: string
+  tag?: string | null
   children: React.ReactNode
 }) {
   return (
     <p
+      data-tag={props.tag ?? undefined}
       className={cn(
         'text-muted-foreground text-[13px] leading-[18px] text-pretty',
         props.className
@@ -160,19 +166,49 @@ export function PlatformSection(props: {
   name: PlatformName
   children: React.ReactNode
 }) {
+  const [showAnnotations, setShowAnnotations] = React.useState(true)
+  // State rather than refs: the overlay sets up in a layout effect, which runs before this article's ref is attached
+  const [section, setSection] = React.useState<HTMLElement | null>(null)
+  const [content, setContent] = React.useState<HTMLDivElement | null>(null)
+
   return (
-    <article className="bg-muted/50 max-md:squircle-3xl relative flex min-h-[480px] flex-col md:aspect-square md:rounded-full">
+    <article
+      ref={setSection}
+      className="bg-muted/50 max-md:squircle-3xl relative flex min-h-[480px] flex-col md:aspect-square md:rounded-full"
+    >
       {/* On a circle, 15% padding keeps the previews inside its curve */}
       <div className="flex flex-1 flex-col px-6 py-20 sm:px-14 md:p-[15%]">
-        <div className="@container/preview mx-auto my-auto flex w-full shrink-0 flex-col items-center">
+        <div
+          ref={setContent}
+          className="@container/preview mx-auto my-auto flex w-full shrink-0 flex-col items-center"
+        >
           {props.children}
         </div>
       </div>
+      {showAnnotations && section && content && (
+        <AnnotationOverlay section={section} content={content} />
+      )}
 
       <h2 className="text-muted-foreground/70 absolute inset-x-0 top-8 text-center text-xs tracking-[0.15em] uppercase md:sr-only">
         {props.name}
       </h2>
       <CurvedTitle name={props.name} />
+
+      <button
+        type="button"
+        aria-pressed={showAnnotations}
+        aria-label={`${props.name} annotations`}
+        title={showAnnotations ? 'Hide annotations' : 'Show annotations'}
+        onClick={() => setShowAnnotations(!showAnnotations)}
+        className={cn(
+          'focus-visible:ring-ring/50 absolute bottom-6 left-1/2 z-20 flex size-8 -translate-x-1/2 cursor-pointer items-center justify-center rounded-full transition-[color,background-color,scale] duration-150 ease-out outline-none hover:bg-black/[0.04] focus-visible:ring-[3px] active:scale-[0.94] motion-reduce:transition-none',
+          showAnnotations
+            ? 'text-foreground'
+            : 'text-muted-foreground/60 hover:text-muted-foreground'
+        )}
+      >
+        <ScanTextIcon className="size-4" aria-hidden />
+      </button>
     </article>
   )
 }
