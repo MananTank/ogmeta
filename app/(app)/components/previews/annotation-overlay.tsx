@@ -11,8 +11,6 @@ type Part = {
   /** Every tag the platform tries for this part, in order */
   chain: ChainLink[]
   isMedia: boolean
-  /** The element's own box */
-  block: Box
   /** What it draws: the whole image, or the extent of its text */
   ink: Box
   labelWidth: number
@@ -29,10 +27,10 @@ type Frame = {
 
 type Placed = {
   part: Part
-  anchor: { x: number; y: number } | null
+  anchor: { x: number; y: number }
   /** Where the leader runs vertically out to its badge */
-  column: number | null
-  leader: string | null
+  column: number
+  leader: string
   badge: { x: number; y: number; align: BadgeAlign }
   /** Away from the card, where the badge's fallback chain opens */
   direction: Direction
@@ -43,14 +41,19 @@ type BadgeAlign = 'start' | 'center' | 'end'
 
 type Direction = 'up' | 'down'
 
+/** How far badges may reach: inside the section's circle, or anywhere in its box */
+type Fit = 'circle' | 'section'
+
+const FITS: Fit[] = ['circle', 'section']
+
 /** From the card's edge to the rows of badges above and below it, tightest last */
 const ROW_GAPS = [72, 52, 32, 20]
 /** How far in from a badge's end its leader meets it, when the badge is slid aside */
 const LEADER_INSET = 16
 /** On sections that aren't circles, badges stay below the platform name */
-const NAME_CLEARANCE = 56
-/** Badges stay above the section's annotations toggle */
-const TOGGLE_CLEARANCE = 64
+const NAME_CLEARANCE = 80
+/** Badges stay above the section's annotations toggle, further on sections that aren't circles */
+const TOGGLE_CLEARANCE = { circle: 64, box: 88 }
 const BADGE_HEIGHT = 22
 /** Between badges side by side in a row */
 const BADGE_GAP = 16
@@ -134,9 +137,10 @@ export function AnnotationOverlay(props: {
     }
   }, [props.section, props.content])
 
-  if (!frame || frame.parts.length === 0) return null
+  const placed = React.useMemo(() => (frame ? layout(frame) : []), [frame])
 
-  const placed = layout(frame)
+  if (!frame || placed.length === 0) return null
+
   const activeItem = active === null ? null : placed[active]
 
   return (
@@ -160,21 +164,17 @@ export function AnnotationOverlay(props: {
               active !== null && active !== i && 'opacity-30'
             )}
           >
-            {item.leader && (
-              <path
-                d={item.leader}
-                className={cn(
-                  'fill-none transition-[stroke] duration-150 ease-out motion-reduce:transition-none',
-                  active === i ? 'stroke-foreground/40' : 'stroke-foreground/15'
-                )}
-              />
-            )}
-            {item.anchor && (
-              <path
-                d={diamond(item.anchor.x, item.anchor.y)}
-                className="stroke-foreground fill-none"
-              />
-            )}
+            <path
+              d={item.leader}
+              className={cn(
+                'fill-none transition-[stroke] duration-150 ease-out motion-reduce:transition-none',
+                active === i ? 'stroke-foreground/40' : 'stroke-foreground/15'
+              )}
+            />
+            <path
+              d={diamond(item.anchor.x, item.anchor.y)}
+              className="stroke-foreground fill-none"
+            />
           </g>
         ))}
       </svg>
@@ -394,7 +394,6 @@ function measure(
           tag,
           chain: readChain(element, tag),
           isMedia,
-          block,
           ink,
           labelWidth:
             (context ? context.measureText(tag).width : tag.length * 7) +
@@ -404,7 +403,6 @@ function measure(
     })
     .map((part) => ({
       ...part,
-      block: round(part.block),
       ink: round(part.ink),
       labelWidth: Math.ceil(part.labelWidth),
     }))
@@ -429,39 +427,107 @@ function readChain(element: HTMLElement, tag: string): ChainLink[] {
 
 type Anchored = { part: Part; anchor: { x: number; y: number } }
 type Routed = Anchored & { column: number }
+type Option = Anchored & { direction: Direction; cost: number }
 
+/**
+ * Badges always sit outside the card. Each part goes to the side its leader
+ * crosses least; when the rows don't fit, parts swap sides, fewest first, and
+ * then badges may reach past the circle.
+ */
 function layout(frame: Frame): Placed[] {
-  const rows: Record<Direction, Anchored[]> = { up: [], down: [] }
-  for (const part of frame.parts) {
-    const [up, down] = (['up', 'down'] as const).map((direction) => {
-      const anchor = anchorOf(part, direction)
-      return {
-        direction,
-        anchor,
-        cost: crossingCost(frame, part, anchor, direction),
+  const options = frame.parts.map((part) =>
+    (['up', 'down'] as const)
+      .map((direction): Option => {
+        const anchor = anchorOf(part, direction)
+        return {
+          part,
+          anchor,
+          direction,
+          cost: crossingCost(frame, part, anchor, direction),
+        }
+      })
+      .toSorted(
+        (a, b) =>
+          a.cost - b.cost ||
+          (a.direction === preferredDirection(frame, part) ? -1 : 1)
+      )
+  )
+
+  const assignments = Array.from({ length: 2 ** options.length }, (_, mask) => {
+    const picked = options.map((pair, i) => pair[(mask >> i) & 1])
+    const rows = (direction: Direction) =>
+      route(
+        frame,
+        picked.filter((option) => option.direction === direction),
+        direction
+      )
+    return {
+      routed: { up: rows('up'), down: rows('down') },
+      cost: picked.reduce((sum, option) => sum + option.cost, 0),
+      swaps: picked.filter((option, i) => option !== options[i][0]).length,
+    }
+  }).toSorted((a, b) => a.cost - b.cost || a.swaps - b.swaps)
+
+  for (const fit of FITS) {
+    for (const { routed } of assignments) {
+      for (const gap of ROW_GAPS) {
+        const up = placeRow(frame, routed.up, 'up', gap, fit)
+        const down = up && placeRow(frame, routed.down, 'down', gap, fit)
+        if (up && down) return [...up, ...down]
       }
-    })
-    const best =
-      up.cost === down.cost
-        ? preferredDirection(frame, part) === 'up'
-          ? up
-          : down
-        : up.cost < down.cost
-          ? up
-          : down
-    rows[best.direction].push({ part, anchor: best.anchor })
+    }
   }
 
-  const routed = {
-    up: route(frame, rows.up, 'up'),
-    down: route(frame, rows.down, 'down'),
+  const { routed } = assignments[0]
+  const gap = ROW_GAPS[ROW_GAPS.length - 1]
+  return (['up', 'down'] as const).flatMap((direction) =>
+    packRow(frame, routed[direction], direction, gap)
+  )
+}
+
+/**
+ * Where no arrangement is clear: badges side by side in leader order, pulled
+ * back inside the section, with leaders bending across to any badge that slid
+ * off them.
+ */
+function packRow(
+  frame: Frame,
+  items: Routed[],
+  direction: Direction,
+  gap: number
+): Placed[] {
+  const ordered = items.toSorted((a, b) => a.column - b.column)
+  const placed = placeBadges(
+    frame,
+    ordered,
+    direction,
+    gap,
+    ordered.map(() => 0)
+  )
+  const lefts: number[] = []
+  let right = -Infinity
+  for (const item of placed) {
+    const left = Math.max(badgeBox(item).left, right + BADGE_GAP)
+    lefts.push(left)
+    right = left + item.part.labelWidth
   }
-  for (const gap of ROW_GAPS) {
-    const up = placeRow(frame, routed.up, 'up', gap)
-    const down = placeRow(frame, routed.down, 'down', gap)
-    if (up && down) return [...up, ...down]
-  }
-  return frame.parts.map(placeInside)
+  const shift = Math.min(0, frame.width - EDGE_MARGIN - right)
+
+  const sign = direction === 'up' ? -1 : 1
+  const edge = rowEdge(frame, direction, gap)
+  const bend = crisp(edge - (sign * gap) / 2)
+  return placed.map((item, i) => {
+    const width = item.part.labelWidth
+    const x = Math.max(EDGE_MARGIN, lefts[i] + shift) + width / 2
+    const meets = Math.abs(x - item.column) <= width / 2 - LEADER_INSET
+    return {
+      ...item,
+      leader: meets
+        ? item.leader
+        : `${leaderStart(item.anchor, item.column, sign)}V${bend}H${crisp(x)}V${edge}`,
+      badge: { ...item.badge, x, align: 'center' },
+    }
+  })
 }
 
 /**
@@ -565,20 +631,10 @@ function placeRow(
   frame: Frame,
   items: Routed[],
   direction: Direction,
-  gap: number
+  gap: number,
+  fit: Fit
 ): Placed[] | null {
-  const sign = direction === 'up' ? -1 : 1
-  const edge = crisp(
-    direction === 'up' ? frame.subject.top - gap : frame.subject.bottom + gap
-  )
-  const ordered = items
-    .toSorted((a, b) => a.column - b.column)
-    .map((item) => ({
-      part: item.part,
-      anchor: { x: crisp(item.anchor.x), y: crisp(item.anchor.y) },
-      column: crisp(item.column),
-    }))
-
+  const ordered = items.toSorted((a, b) => a.column - b.column)
   const choices = SLOTS.length
   let best: Placed[] | null = null
   let bestCost = Infinity
@@ -594,33 +650,60 @@ function placeRow(
     const cost = picks.reduce((sum, pick) => sum + SLOTS[pick].cost, 0)
     if (cost >= bestCost) continue
 
-    const placed = ordered.map((item, i): Placed => {
-      const slot = SLOTS[picks[i]]
-      const { anchor, column } = item
-      // From the diamond's tip, so the line doesn't run through its hollow middle
-      const leader =
-        column === anchor.x
-          ? `M${anchor.x} ${anchor.y + sign * DIAMOND_RADIUS}V${edge}`
-          : `M${anchor.x + DIAMOND_RADIUS} ${anchor.y}H${column}V${edge}`
-      return {
-        part: item.part,
-        anchor,
-        column,
-        leader,
-        badge: {
-          x: column + slot.shift,
-          y: edge + (sign * BADGE_HEIGHT) / 2,
-          align: slot.align,
-        },
-        direction,
-      }
-    })
-    if (isClear(frame, placed)) {
+    const placed = placeBadges(frame, ordered, direction, gap, picks)
+    if (isClear(frame, placed, fit)) {
       best = placed
       bestCost = cost
     }
   }
   return best
+}
+
+/** Badges `gap` past the card's edge, each in the slot `picks` gives it */
+function placeBadges(
+  frame: Frame,
+  items: Routed[],
+  direction: Direction,
+  gap: number,
+  picks: number[]
+): Placed[] {
+  const sign = direction === 'up' ? -1 : 1
+  const edge = rowEdge(frame, direction, gap)
+  return items.map((item, i): Placed => {
+    const slot = SLOTS[picks[i]]
+    const anchor = { x: crisp(item.anchor.x), y: crisp(item.anchor.y) }
+    const column = crisp(item.column)
+    return {
+      part: item.part,
+      anchor,
+      column,
+      leader: `${leaderStart(anchor, column, sign)}V${edge}`,
+      badge: {
+        x: column + slot.shift,
+        y: edge + (sign * BADGE_HEIGHT) / 2,
+        align: slot.align,
+      },
+      direction,
+    }
+  })
+}
+
+/** The line a row of badges sits on, `gap` past the card */
+function rowEdge(frame: Frame, direction: Direction, gap: number) {
+  return crisp(
+    direction === 'up' ? frame.subject.top - gap : frame.subject.bottom + gap
+  )
+}
+
+/** A leader up to where it turns toward the row. From the diamond's tip, so the line doesn't run through its hollow middle */
+function leaderStart(
+  anchor: { x: number; y: number },
+  column: number,
+  sign: number
+) {
+  return column === anchor.x
+    ? `M${anchor.x} ${anchor.y + sign * DIAMOND_RADIUS}`
+    : `M${anchor.x + DIAMOND_RADIUS} ${anchor.y}H${column}`
 }
 
 /** Where a badge sits on its leader: centered, or slid so the leader meets it near one end */
@@ -631,8 +714,8 @@ const SLOTS: { align: BadgeAlign; shift: number; cost: number }[] = [
 ]
 
 /** Every badge fits, none overlap, and no leader runs past another's badge */
-function isClear(frame: Frame, placed: Placed[]) {
-  if (!placed.every((item) => badgeFits(frame, item))) return false
+function isClear(frame: Frame, placed: Placed[], fit: Fit) {
+  if (!placed.every((item) => badgeFits(frame, item, fit))) return false
   const boxes = placed.map(badgeBox)
   for (const [i, a] of boxes.entries()) {
     for (const b of boxes.slice(i + 1)) {
@@ -642,7 +725,6 @@ function isClear(frame: Frame, placed: Placed[]) {
     }
   }
   for (const [i, item] of placed.entries()) {
-    if (!item.anchor || item.column === null) continue
     const from = Math.min(item.anchor.y, item.badge.y)
     const to = Math.max(item.anchor.y, item.badge.y)
     for (const [j, box] of boxes.entries()) {
@@ -669,28 +751,10 @@ function badgeBox(item: Placed): Box {
   }
 }
 
-/** Where there's no room round the card: the badge sits on its part */
-function placeInside(part: Part): Placed {
-  return {
-    part,
-    anchor: null,
-    column: null,
-    leader: null,
-    badge: part.isMedia
-      ? {
-          x: part.ink.left + 8,
-          y: part.ink.top + 8 + BADGE_HEIGHT / 2,
-          align: 'start',
-        }
-      : { x: part.block.right - 2, y: middle(part.ink), align: 'end' },
-    direction: 'down',
-  }
-}
-
-function badgeFits(frame: Frame, item: Placed) {
+function badgeFits(frame: Frame, item: Placed, fit: Fit) {
   const box = badgeBox(item)
   return [box.top, box.bottom].every((rowY) => {
-    const [min, max] = rowSpan(frame, rowY)
+    const [min, max] = rowSpan(frame, rowY, fit)
     return box.left >= min && box.right <= max
   })
 }
@@ -701,9 +765,12 @@ function diamond(x: number, y: number) {
 }
 
 /** The section's usable width at height `y`, narrower toward a circle's top and bottom */
-function rowSpan(frame: Frame, y: number): [number, number] {
-  if (y > frame.height - TOGGLE_CLEARANCE) return [Infinity, -Infinity]
-  if (!frame.isCircle) {
+function rowSpan(frame: Frame, y: number, fit: Fit): [number, number] {
+  const toggleClearance = frame.isCircle
+    ? TOGGLE_CLEARANCE.circle
+    : TOGGLE_CLEARANCE.box
+  if (y > frame.height - toggleClearance) return [Infinity, -Infinity]
+  if (!frame.isCircle || fit === 'section') {
     return y >= NAME_CLEARANCE
       ? [EDGE_MARGIN, frame.width - EDGE_MARGIN]
       : [Infinity, -Infinity]

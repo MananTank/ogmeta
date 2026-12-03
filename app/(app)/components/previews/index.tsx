@@ -17,8 +17,8 @@ export function PlatformPreviews(props: PlatformPreviewsProps) {
 
   return (
     <GifImagesContext value={gifImages}>
-      <section aria-label="Link previews" className="px-2 sm:px-6">
-        <div className="mx-auto flex max-w-[1080px] flex-col gap-4 sm:gap-[34px]">
+      <section aria-label="Link previews" className="sm:px-6">
+        <div className="mx-auto flex max-w-[1080px] flex-col gap-10 sm:gap-[34px]">
           <TwitterPreview {...props} />
           <LinkedInPreview {...props} />
           <SlackPreview {...props} />

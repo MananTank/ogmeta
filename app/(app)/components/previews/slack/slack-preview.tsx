@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import {
   OGImage,
   PlatformSection,
@@ -21,32 +20,6 @@ import {
   type Tag,
 } from '../tags'
 import type { PlatformPreviewsProps } from '../types'
-
-/** Slack shows up to this many characters before "… Show more". */
-const SLACK_UNFURL_DESCRIPTION_MAX = 700
-
-function SlackUnfurlDescription(props: { text: string; tag: Tag | null }) {
-  const [expanded, setExpanded] = useState(false)
-
-  if (props.text.length <= SLACK_UNFURL_DESCRIPTION_MAX) {
-    return <PreviewText tag={props.tag}>{props.text}</PreviewText>
-  }
-
-  return (
-    <PreviewText tag={props.tag}>
-      {expanded
-        ? props.text
-        : `${props.text.slice(0, SLACK_UNFURL_DESCRIPTION_MAX)}…`}{' '}
-      <button
-        type="button"
-        className="text-foreground cursor-pointer hover:underline"
-        onClick={() => setExpanded(!expanded)}
-      >
-        {expanded ? 'Show less' : 'Show more'}
-      </button>
-    </PreviewText>
-  )
-}
 
 export function SlackPreview(props: PlatformPreviewsProps) {
   const slack = props.data ? effectiveSlackPreview(props.data) : null
@@ -108,15 +81,14 @@ export function SlackPreview(props: PlatformPreviewsProps) {
             }
           >
             {hasTitle && (
-              <PreviewTitle className="line-clamp-none" tag={slack?.titleTag}>
+              <PreviewTitle className="line-clamp-1" tag={slack?.titleTag}>
                 {unfurlTitle}
               </PreviewTitle>
             )}
             {hasDescription && (
-              <SlackUnfurlDescription
-                text={unfurlDescription}
-                tag={slack?.descriptionTag ?? null}
-              />
+              <PreviewText className="line-clamp-2" tag={slack?.descriptionTag}>
+                {unfurlDescription}
+              </PreviewText>
             )}
           </PreviewTextReveal>
           {(props.isLoading || !showSmallUnfurl) && (

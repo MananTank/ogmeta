@@ -179,10 +179,10 @@ export function PlatformSection(props: {
   return (
     <article
       ref={setSection}
-      className="bg-muted/50 max-md:squircle-3xl relative flex min-h-[480px] flex-col md:aspect-square md:rounded-full"
+      className="bg-muted/50 max-md:squircle-3xl relative flex min-h-[800px] flex-col md:min-h-[480px] md:aspect-square md:rounded-full"
     >
-      {/* On a circle, 15% padding keeps the previews inside its curve */}
-      <div className="flex flex-1 flex-col px-6 py-20 sm:px-14 md:p-[15%]">
+      {/* Room above and below for a row of annotations, clear of the name and toggle. On a circle, 15% padding keeps the previews inside its curve */}
+      <div className="flex flex-1 flex-col px-6 pt-44 pb-46 sm:px-14 md:p-[15%]">
         <div
           ref={setContent}
           className="@container/preview mx-auto my-auto flex w-full shrink-0 flex-col items-center"
