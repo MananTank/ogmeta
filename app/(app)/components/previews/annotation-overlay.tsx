@@ -270,7 +270,7 @@ function ChainCard(props: { item: Placed }) {
     >
       <div
         className={cn(
-          'bg-background animate-in fade-in zoom-in-95 rounded-[9px] p-1 text-xs whitespace-nowrap duration-150 ease-out supports-[corner-shape:squircle]:rounded-[14px] motion-reduce:animate-none',
+          'bg-background animate-in fade-in zoom-in-95 min-w-52 rounded-[9px] p-1 text-xs whitespace-nowrap duration-150 ease-out supports-[corner-shape:squircle]:rounded-[14px] motion-reduce:animate-none',
           CARD_SHADOW
         )}
         style={{
@@ -329,7 +329,7 @@ function ChainCard(props: { item: Placed }) {
           })}
         </ol>
         {part.chain.length === 1 && (
-          <p className="text-muted-foreground/60 px-2 pt-0.5 pb-1 text-[11px]">
+          <p className="text-muted-foreground px-2 pt-0.5 pb-1 text-[11px] font-medium">
             No fallback
           </p>
         )}
