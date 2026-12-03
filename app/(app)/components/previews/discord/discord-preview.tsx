@@ -4,7 +4,6 @@ import { truncate } from '@/lib/utils'
 import { type DocumentMetadata } from '@/lib/og-types'
 import {
   OGImage,
-  PlainUrl,
   PlatformSection,
   PreviewCard,
   PreviewText,
@@ -12,6 +11,8 @@ import {
   PreviewTitle,
   SAMPLE_DESCRIPTION,
   SAMPLE_TITLE,
+  TagName,
+  whyNoPreview,
 } from '../common'
 import {
   DOC_DESCRIPTION_TAG,
@@ -25,7 +26,6 @@ const DISCORD_EMBED_TITLE_MAX = 70
 const DISCORD_EMBED_DESCRIPTION_MAX = 350
 
 export function DiscordPreview(props: PlatformPreviewsProps) {
-  const url = props.data?.url ?? props.urlInput ?? ''
   const data = props.data ? effectiveDiscordPreview(props.data) : null
 
   const unfurlTitle = data?.title?.trim() ?? ''
@@ -48,9 +48,25 @@ export function DiscordPreview(props: PlatformPreviewsProps) {
     (props.isLoading || showSmallUnfurl || showRichUnfurl)
 
   return (
-    <PlatformSection name="Discord">
-      {!showEmbed && <PlainUrl url={url} isValidUrl={props.isValidUrl} />}
-
+    <PlatformSection
+      name="Discord"
+      hasPreview={showEmbed}
+      noPreview={whyNoPreview(
+        props,
+        hasTitle ? (
+          <>
+            Discord won&apos;t show a title on its own. It also needs{' '}
+            <TagName>og:description</TagName> or <TagName>og:image</TagName>
+          </>
+        ) : (
+          <>
+            Discord needs a title from <TagName>og:title</TagName>,{' '}
+            <TagName>twitter:title</TagName> or{' '}
+            <TagName>{DOC_TITLE_TAG}</TagName>
+          </>
+        )
+      )}
+    >
       {showEmbed && (
         <PreviewCard className="w-[calc(var(--og-image-width)+16px)] p-2">
           <PreviewTextReveal

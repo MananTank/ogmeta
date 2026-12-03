@@ -4,7 +4,6 @@ import { type DocumentMetadata } from '@/lib/og-types'
 import {
   domain,
   OGImage,
-  PlainUrl,
   PlatformSection,
   PreviewCard,
   PreviewText,
@@ -12,6 +11,7 @@ import {
   PreviewTitle,
   SAMPLE_DOMAIN,
   SAMPLE_TITLE,
+  whyNoPreview,
 } from '../common'
 import {
   DOC_DESCRIPTION_TAG,
@@ -29,9 +29,11 @@ export function LinkedInPreview(props: PlatformPreviewsProps) {
     props.isValidUrl && !props.isError && (props.isLoading || props.data)
 
   return (
-    <PlatformSection name="LinkedIn">
-      {!showLinkCard && <PlainUrl url={url} isValidUrl={props.isValidUrl} />}
-
+    <PlatformSection
+      name="LinkedIn"
+      hasPreview={Boolean(showLinkCard)}
+      noPreview={whyNoPreview(props, "The page couldn't be fetched")}
+    >
       {showLinkCard && (
         <PreviewCard className="flex w-(--small-image-card-width) p-2">
           {(props.isLoading || effective?.showImage) && (

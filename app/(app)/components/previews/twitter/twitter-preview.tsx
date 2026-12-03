@@ -2,15 +2,16 @@
 
 import {
   OGImage,
-  PlainUrl,
   PlatformSection,
   PreviewCard,
   PreviewText,
   PreviewTitle,
+  TagName,
   domain,
+  whyNoPreview,
 } from '../common'
 import { TwitterBrokenImageIcon } from './icons'
-import { tagAttributes, URL_TAG, type Tag } from '../tags'
+import { DOC_TITLE_TAG, tagAttributes, URL_TAG, type Tag } from '../tags'
 import type { PlatformPreviewsProps } from '../types'
 import { effectiveTwitterPreview } from './utils'
 
@@ -59,9 +60,28 @@ export function TwitterPreview(props: PlatformPreviewsProps) {
     (props.isLoading || hasLargeSummaryLargeImageCard) && showPreview
 
   return (
-    <PlatformSection name="Twitter">
-      {!showPreview && <PlainUrl url={url} isValidUrl={props.isValidUrl} />}
-
+    <PlatformSection
+      name="Twitter"
+      hasPreview={Boolean(showPreview)}
+      noPreview={whyNoPreview(
+        props,
+        !card ? (
+          <>
+            Twitter only shows a card when the page sets{' '}
+            <TagName>twitter:card</TagName>
+          </>
+        ) : card === 'none' ? (
+          <>
+            The page sets <TagName>twitter:card</TagName> to none
+          </>
+        ) : (
+          <>
+            Twitter needs a title from <TagName>twitter:title</TagName>,{' '}
+            <TagName>og:title</TagName> or <TagName>{DOC_TITLE_TAG}</TagName>
+          </>
+        )
+      )}
+    >
       {showLargePreview && (
         <div className="shadow-float relative w-(--og-image-width) rounded-2xl">
           <OGImage

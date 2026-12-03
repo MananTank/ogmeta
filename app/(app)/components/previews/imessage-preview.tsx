@@ -3,7 +3,6 @@
 import {
   domain,
   OGImage,
-  PlainUrl,
   PlatformSection,
   PreviewCard,
   PreviewText,
@@ -11,6 +10,8 @@ import {
   PreviewTitle,
   SAMPLE_DOMAIN,
   SAMPLE_TITLE,
+  TagName,
+  whyNoPreview,
 } from './common'
 import { tagAttributes } from './tags'
 import type { PlatformPreviewsProps } from './types'
@@ -26,9 +27,25 @@ export function IMessagePreview(props: PlatformPreviewsProps) {
     (props.isLoading || hasImage || hasVideo)
 
   return (
-    <PlatformSection name="Messages">
-      {!showPreview && <PlainUrl url={url} isValidUrl={props.isValidUrl} />}
-
+    <PlatformSection
+      name="Messages"
+      hasPreview={showPreview}
+      noPreview={whyNoPreview(
+        props,
+        og?.image?.trim() || og?.video?.trim() ? (
+          <>
+            The media in <TagName>og:image</TagName> or{' '}
+            <TagName>og:video</TagName> couldn&apos;t be loaded, and Messages
+            shows no preview without it
+          </>
+        ) : (
+          <>
+            Messages only shows a preview when the page sets{' '}
+            <TagName>og:image</TagName> or <TagName>og:video</TagName>
+          </>
+        )
+      )}
+    >
       {showPreview && (
         <PreviewCard className="w-(--og-image-width)">
           {hasVideo && !props.isLoading ? (

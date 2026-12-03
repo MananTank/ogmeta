@@ -4,7 +4,6 @@ import { type DocumentMetadata } from '@/lib/og-types'
 import {
   domain,
   OGImage,
-  PlainUrl,
   PlatformSection,
   PreviewCard,
   PreviewText,
@@ -12,6 +11,7 @@ import {
   PreviewTitle,
   SAMPLE_DOMAIN,
   SAMPLE_TITLE,
+  whyNoPreview,
 } from '../common'
 import {
   DOC_DESCRIPTION_TAG,
@@ -30,9 +30,11 @@ export function FacebookPreview(props: PlatformPreviewsProps) {
   const fb = props.data ? effectiveFacebookPreview(props.data) : null
 
   return (
-    <PlatformSection name="Facebook">
-      {!showLinkCard && <PlainUrl url={url} isValidUrl={props.isValidUrl} />}
-
+    <PlatformSection
+      name="Facebook"
+      hasPreview={showLinkCard}
+      noPreview={whyNoPreview(props, "The page couldn't be fetched")}
+    >
       {showLinkCard && (
         <PreviewCard className="w-(--og-image-width)">
           {props.isLoading || fb?.imageMode === 'large' ? (

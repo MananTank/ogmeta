@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import {
   OGImage,
-  PlainUrl,
   PlatformSection,
   PreviewCard,
   PreviewText,
@@ -11,6 +10,8 @@ import {
   PreviewTitle,
   SAMPLE_DESCRIPTION,
   SAMPLE_TITLE,
+  TagName,
+  whyNoPreview,
 } from '../common'
 import { type DocumentMetadata } from '@/lib/og-types'
 import {
@@ -48,7 +49,6 @@ function SlackUnfurlDescription(props: { text: string; tag: Tag | null }) {
 }
 
 export function SlackPreview(props: PlatformPreviewsProps) {
-  const url = props.data?.url ?? props.urlInput ?? ''
   const slack = props.data ? effectiveSlackPreview(props.data) : null
 
   const unfurlTitle = slack?.title?.trim() ?? ''
@@ -71,9 +71,30 @@ export function SlackPreview(props: PlatformPreviewsProps) {
     (props.isLoading || showSmallUnfurl || showRichUnfurl)
 
   return (
-    <PlatformSection name="Slack">
-      {!showEmbed && <PlainUrl url={url} isValidUrl={props.isValidUrl} />}
-
+    <PlatformSection
+      name="Slack"
+      hasPreview={showEmbed}
+      noPreview={whyNoPreview(
+        props,
+        hasValidImage ? (
+          <>
+            Slack only shows an image with a title from{' '}
+            <TagName>og:title</TagName>, <TagName>twitter:title</TagName> or{' '}
+            <TagName>{DOC_TITLE_TAG}</TagName>
+          </>
+        ) : hasTitle ? (
+          <>
+            Slack won&apos;t show a title on its own. It also needs{' '}
+            <TagName>og:description</TagName> or <TagName>og:image</TagName>
+          </>
+        ) : (
+          <>
+            Slack needs <TagName>og:description</TagName>, or a title with{' '}
+            <TagName>og:image</TagName>
+          </>
+        )
+      )}
+    >
       {showEmbed && (
         <PreviewCard className="w-[calc(var(--og-image-width)+16px)] p-2">
           <PreviewTextReveal
