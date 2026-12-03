@@ -10,7 +10,7 @@ type DocumentMetadataResult =
 
 export const fetchDocumentMetadata = unstable_cache(
   async (url: string) => fetchDocumentMetadata_Uncached(url),
-  ['og-metadata'],
+  ['og-metadata-v3'],
   {
     revalidate: 60 * 5, // 5 mins
     tags: ['og-metadata'],
@@ -20,21 +20,23 @@ export const fetchDocumentMetadata = unstable_cache(
 async function fetchDocumentMetadata_Uncached(
   url: string
 ): Promise<DocumentMetadataResult> {
+  let response: Response
   try {
-    const response = await fetch(url, {
+    response = await fetch(url, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (compatible; OG-Preview/1.0)',
       },
       redirect: 'follow',
     })
+  } catch {
+    return { type: 'error', error: "Couldn't reach this site" }
+  }
 
-    if (!response.ok) {
-      return {
-        type: 'error',
-        error: `Failed to fetch URL: ${response.statusText}`,
-      }
-    }
+  if (!response.ok) {
+    return { type: 'error', error: httpErrorMessage(response.status) }
+  }
 
+  try {
     const html = await response.text()
     let data = await parsePageMetadata(html, url)
 
@@ -43,10 +45,19 @@ async function fetchDocumentMetadata_Uncached(
     }
 
     return { type: 'success', data }
-  } catch (e) {
-    const message = e instanceof Error ? e.message : 'Failed to fetch metadata'
-    return { type: 'error', error: message }
+  } catch {
+    return { type: 'error', error: "Couldn't read this page's metadata" }
   }
+}
+
+function httpErrorMessage(status: number) {
+  if (status === 401 || status === 403) {
+    return `This site blocked the request (${status})`
+  }
+  if (status === 404) return `Page not found (${status})`
+  if (status === 429) return `This site is rate limiting requests (${status})`
+  if (status >= 500) return `This site had a server error (${status})`
+  return `This site responded with an error (${status})`
 }
 
 async function parsePageMetadata(
@@ -147,13 +158,11 @@ async function parseOpenGraphSlice(
     'meta[name="application-name"]',
   ]).trim()
 
-  const isValidImage = await validateImage(image)
-
   return {
     title,
     description,
     image,
-    isValidImage,
+    ...(await checkImage(image)),
     siteName: ogSiteName || applicationName || '',
   }
 }
@@ -177,13 +186,11 @@ async function parseTwitterSlice(
   const card = getContentFromSelectors($, ['meta[name="twitter:card"]']).trim()
   const site = getContentFromSelectors($, ['meta[name="twitter:site"]']).trim()
 
-  const isValidImage = await validateImage(image)
-
   return {
     title,
     description,
     image,
-    isValidImage,
+    ...(await checkImage(image)),
     card: card || '',
     site: site || '',
   }
@@ -228,7 +235,7 @@ async function twitterProfileDocumentMetadata(pageUrl: string) {
 
   let avatar = `https://unavatar.io/twitter/${encodeURIComponent(handle)}`
 
-  const isValidImage = await validateImage(avatar)
+  const avatarCheck = await checkImage(avatar)
 
   const result: DocumentMetadata = {
     favicon: null,
@@ -238,14 +245,14 @@ async function twitterProfileDocumentMetadata(pageUrl: string) {
       title,
       description,
       image: avatar,
-      isValidImage: isValidImage,
+      ...avatarCheck,
       siteName: 'X',
     },
     twitter: {
       title,
       description,
       image: avatar,
-      isValidImage: isValidImage,
+      ...avatarCheck,
       card: 'summary',
       site: `https://x.com/${handle}`,
     },
@@ -255,7 +262,20 @@ async function twitterProfileDocumentMetadata(pageUrl: string) {
 }
 
 async function validateImage(imageUrl: string): Promise<boolean> {
-  if (!imageUrl) return false
+  return (await imageContentType(imageUrl)) !== null
+}
+
+async function checkImage(imageUrl: string) {
+  const contentType = await imageContentType(imageUrl)
+  return {
+    isValidImage: contentType !== null,
+    isGifImage: contentType?.startsWith('image/gif') ?? false,
+  }
+}
+
+/** The image's content type, or null when the URL doesn't serve an image */
+async function imageContentType(imageUrl: string): Promise<string | null> {
+  if (!imageUrl) return null
 
   try {
     const response = await fetch(imageUrl, {
@@ -265,14 +285,12 @@ async function validateImage(imageUrl: string): Promise<boolean> {
       },
     })
 
-    if (!response.ok) return false
+    if (!response.ok) return null
 
     const contentType = response.headers.get('content-type')
-    if (!contentType) return false
-
-    return contentType.startsWith('image/')
+    return contentType?.startsWith('image/') ? contentType : null
   } catch {
-    return false
+    return null
   }
 }
 

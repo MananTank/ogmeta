@@ -20,7 +20,6 @@ const DISCORD_EMBED_DESCRIPTION_MAX = 350
 
 export function DiscordPreview(props: PlatformPreviewsProps) {
   const url = props.data?.url ?? props.urlInput ?? ''
-  const og = props.data?.openGraph
   const data = props.data ? effectiveDiscordPreview(props.data) : null
 
   const unfurlTitle = data?.title?.trim() ?? ''
@@ -28,15 +27,13 @@ export function DiscordPreview(props: PlatformPreviewsProps) {
   const unfurlImage = data?.image ?? ''
   const unfurlImageValid = data?.isValidImage ?? false
 
-  const ogSiteName = og?.siteName?.trim() ?? ''
-
   const hasTitle = Boolean(unfurlTitle)
   const hasDescription = Boolean(unfurlDescription)
   const hasValidImage = Boolean(unfurlImage && unfurlImageValid)
 
   /** Text-only embed when there is description but no hero image. */
   const showSmallUnfurl = hasTitle && hasDescription && !hasValidImage
-  /** Site + title + description + image (Discord requires a title for large embed). */
+  /** Title + description + image (Discord requires a title for large embed). */
   const showRichUnfurl = hasTitle && hasValidImage
 
   const showEmbed =
@@ -60,7 +57,6 @@ export function DiscordPreview(props: PlatformPreviewsProps) {
               </>
             }
           >
-            {ogSiteName && <PreviewText>{ogSiteName}</PreviewText>}
             <PreviewTitle className="line-clamp-none">
               {truncate(unfurlTitle, DISCORD_EMBED_TITLE_MAX)}
             </PreviewTitle>

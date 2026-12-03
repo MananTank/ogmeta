@@ -1,7 +1,7 @@
 import type { Story, StoryDefault } from '@ladle/react'
 import { SlackPreview } from '@/app/(app)/components/previews/slack/slack-preview'
-import { NOT_A_RELEVANT_TEST, OG_TEST_FIXTURES } from '@/tests/og-test-fixtures'
-import { ogTestFixtureToPlatformPreviewsProps } from '@/stories/og-test-fixture-preview'
+import { OG_TEST_FIXTURES } from '@/tests/og-test-fixtures'
+import { ogTestFixtureToPlatformPreviewsProps } from '@/tests/og-test-fixture-preview'
 import { StoryLoadingToggle } from './story-loading-toggle'
 import { completeData, failedToFetchData, invalidUrlData } from './preview-data'
 
@@ -45,15 +45,13 @@ export const InvalidUrl: Story = () => <SlackPreview {...invalidUrlData} />
 
 export const AllTests: Story = () => (
   <div className="flex flex-col gap-14">
-    {Object.entries(OG_TEST_FIXTURES)
-      .filter(([, fixture]) => fixture.results?.slack !== NOT_A_RELEVANT_TEST)
-      .map(([slug, fixture]) => (
-        <div key={slug}>
-          <StoryLabel>{slug}</StoryLabel>
-          <SlackPreview
-            {...ogTestFixtureToPlatformPreviewsProps(slug, fixture)}
-          />
-        </div>
-      ))}
+    {Object.entries(OG_TEST_FIXTURES).map(([slug, fixture]) => (
+      <div key={slug}>
+        <StoryLabel>{fixture.name}</StoryLabel>
+        <SlackPreview
+          {...ogTestFixtureToPlatformPreviewsProps(slug, fixture)}
+        />
+      </div>
+    ))}
   </div>
 )

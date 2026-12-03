@@ -10,8 +10,6 @@ import {
   twitterImagePath,
 } from '@/tests/og-test-data'
 
-const EXAMPLE_FAVICON = 'https://vercel.com/favicon.ico'
-
 export function ogTestFixturePageUrl(fixtureSlug: string): string {
   return `https://ogmeta.app/tests/${fixtureSlug}`
 }
@@ -32,6 +30,7 @@ export function generateAPIData(
     description: '',
     image: '',
     isValidImage: false,
+    isGifImage: false,
     siteName: '',
   }
 
@@ -50,6 +49,7 @@ export function generateAPIData(
     description: '',
     image: '',
     isValidImage: false,
+    isGifImage: false,
     card: '',
     site: '',
   }
@@ -74,7 +74,7 @@ export function generateAPIData(
     doc,
     openGraph,
     twitter,
-    favicon: EXAMPLE_FAVICON,
+    favicon: new URL('/favicon.ico', metadataBase).href,
   }
 }
 

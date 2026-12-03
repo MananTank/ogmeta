@@ -10,6 +10,7 @@ export interface DocumentMetadata {
     description: string
     image: string
     isValidImage: boolean
+    isGifImage: boolean
     siteName: string
   }
   twitter: {
@@ -17,6 +18,7 @@ export interface DocumentMetadata {
     description: string
     image: string
     isValidImage: boolean
+    isGifImage: boolean
     card: string
     site: string
   }

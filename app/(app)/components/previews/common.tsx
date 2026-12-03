@@ -14,6 +14,11 @@ export function domain(url: string) {
   }
 }
 
+/** The page's og:image and twitter:image URLs that serve GIFs */
+export const GifImagesContext = React.createContext<ReadonlySet<string>>(
+  new Set()
+)
+
 /** True once `src` is downloaded and decoded, or has failed to load. */
 function useImageSettled(src: string | null) {
   const [settledSrc, setSettledSrc] = React.useState<string | null>(null)
@@ -41,11 +46,14 @@ export function OGImage(props: {
   isValidImage: boolean
   className?: string
   isLoading?: boolean
+  /** Plays a GIF on repeat, for platforms that animate them. Otherwise shows its first frame. */
+  animateGif?: boolean
 }) {
   const hasImage = Boolean(props.src && props.isValidImage)
-  const isSettled = useImageSettled(
-    hasImage && !props.isLoading ? props.src : null
-  )
+  const src = React.useContext(GifImagesContext).has(props.src)
+    ? `/api/gif?mode=${props.animateGif ? 'loop' : 'still'}&url=${encodeURIComponent(props.src)}`
+    : props.src
+  const isSettled = useImageSettled(hasImage && !props.isLoading ? src : null)
   // Skullet fades in images that are still downloading, so wait for the image
   // before revealing it. That way the sweep runs over the image itself.
   const showSkeleton = props.isLoading || (hasImage && !isSettled)
@@ -57,7 +65,7 @@ export function OGImage(props: {
       ) : hasImage ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={props.src}
+          src={src}
           alt="og preview"
           className={cn(
             'block object-cover outline-1 -outline-offset-1 outline-black/5',
@@ -110,7 +118,7 @@ export function PreviewTitle(props: {
   )
 }
 
-/** Descriptions, domains and site names. */
+/** Descriptions and domains. */
 export function PreviewText(props: {
   className?: string
   children: React.ReactNode

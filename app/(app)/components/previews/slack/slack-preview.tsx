@@ -95,6 +95,7 @@ export function SlackPreview(props: PlatformPreviewsProps) {
               isValidImage={unfurlImageValid}
               className="aspect-[1.91/1] w-full rounded-lg"
               isLoading={props.isLoading}
+              animateGif
             />
           )}
         </PreviewCard>

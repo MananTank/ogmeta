@@ -18,3 +18,4 @@ tsconfig.tsbuildinfo
 *.tsbuildinfo
 
 build/
+.originkit/

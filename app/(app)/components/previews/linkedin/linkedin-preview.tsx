@@ -34,6 +34,7 @@ export function LinkedInPreview(props: PlatformPreviewsProps) {
               isValidImage
               className="h-[72px] w-[128px] rounded-lg @sm/preview:h-[99px] @sm/preview:w-44"
               isLoading={props.isLoading}
+              animateGif
             />
           )}
           <PreviewTextReveal
