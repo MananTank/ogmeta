@@ -1,13 +1,18 @@
 import type { DocumentMetadata } from '@/lib/og-types'
-import { DOC_DESCRIPTION_TAG, DOC_TITLE_TAG, firstTagged } from '../tags'
+import {
+  DOC_DESCRIPTION_TAG,
+  DOC_TITLE_TAG,
+  firstTagged,
+  type Tag,
+} from '../tags'
 
 export function effectiveTwitterPreview(data: DocumentMetadata): {
   title: string
-  titleTag: string | null
+  titleTag: Tag | null
   description: string
-  descriptionTag: string | null
+  descriptionTag: Tag | null
   image: string
-  imageTag: string | null
+  imageTag: Tag | null
   isValidImage: boolean
   card: string | undefined
 } {
@@ -28,6 +33,10 @@ export function effectiveTwitterPreview(data: DocumentMetadata): {
   const hasTwImage = Boolean(tw.image?.trim())
   const image = hasTwImage ? tw.image : og.image
   const isValidImage = hasTwImage ? tw.isValidImage : og.isValidImage
+  const imageTag = firstTagged([
+    [tw.image, 'twitter:image'],
+    [og.image, 'og:image'],
+  ]).tag
 
   const raw = tw.card?.trim().toLowerCase()
   const card = raw || undefined
@@ -38,7 +47,7 @@ export function effectiveTwitterPreview(data: DocumentMetadata): {
     description: description.value,
     descriptionTag: description.tag,
     image,
-    imageTag: hasTwImage ? 'twitter:image' : 'og:image',
+    imageTag,
     isValidImage,
     card,
   }

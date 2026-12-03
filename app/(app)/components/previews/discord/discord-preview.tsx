@@ -13,7 +13,12 @@ import {
   SAMPLE_DESCRIPTION,
   SAMPLE_TITLE,
 } from '../common'
-import { DOC_DESCRIPTION_TAG, DOC_TITLE_TAG, firstTagged } from '../tags'
+import {
+  DOC_DESCRIPTION_TAG,
+  DOC_TITLE_TAG,
+  firstTagged,
+  type Tag,
+} from '../tags'
 import type { PlatformPreviewsProps } from '../types'
 
 const DISCORD_EMBED_TITLE_MAX = 70
@@ -84,11 +89,11 @@ export function DiscordPreview(props: PlatformPreviewsProps) {
 
 function effectiveDiscordPreview(data: DocumentMetadata): {
   title: string
-  titleTag: string | null
+  titleTag: Tag | null
   description: string
-  descriptionTag: string | null
+  descriptionTag: Tag | null
   image: string
-  imageTag: string | null
+  imageTag: Tag | null
   isValidImage: boolean
 } {
   const og = data.openGraph
@@ -109,6 +114,10 @@ function effectiveDiscordPreview(data: DocumentMetadata): {
   const hasTwImage = Boolean(tw.image?.trim()) && tw.isValidImage
   const image = hasOgImage ? og.image : hasTwImage ? tw.image : ''
   const isValidImage = hasOgImage || hasTwImage
+  const imageTag = firstTagged([
+    [hasOgImage ? og.image : undefined, 'og:image'],
+    [hasTwImage ? tw.image : undefined, 'twitter:image'],
+  ]).tag
 
   return {
     title: title.value,
@@ -116,7 +125,7 @@ function effectiveDiscordPreview(data: DocumentMetadata): {
     description: description.value,
     descriptionTag: description.tag,
     image,
-    imageTag: hasOgImage ? 'og:image' : hasTwImage ? 'twitter:image' : null,
+    imageTag,
     isValidImage,
   }
 }

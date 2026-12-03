@@ -10,7 +10,7 @@ import {
   domain,
 } from '../common'
 import { TwitterBrokenImageIcon } from './icons'
-import { URL_TAG } from '../tags'
+import { tagAttributes, URL_TAG, type Tag } from '../tags'
 import type { PlatformPreviewsProps } from '../types'
 import { effectiveTwitterPreview } from './utils'
 
@@ -73,7 +73,7 @@ export function TwitterPreview(props: PlatformPreviewsProps) {
           />
           {!props.isLoading && title && (
             <span
-              data-tag={twitter.titleTag ?? undefined}
+              {...tagAttributes(twitter.titleTag)}
               className="absolute bottom-2 left-2 max-w-[calc(100%-16px)] truncate rounded-lg bg-black/60 px-2.5 py-1 text-[13px] leading-[18px] font-medium text-white backdrop-blur-md"
             >
               {title}
@@ -105,10 +105,10 @@ function TwitterSmallPreview(props: {
   isLoading: boolean
   url: string
   title: string
-  titleTag: string | null
+  titleTag: Tag | null
   description: string
-  descriptionTag: string | null
-  imageTag: string | null
+  descriptionTag: Tag | null
+  imageTag: Tag | null
 }) {
   const showImage = props.image && props.isValidImage && !props.isLoading
 

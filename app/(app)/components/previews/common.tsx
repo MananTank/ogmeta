@@ -5,6 +5,7 @@ import { ImageIcon, ScanTextIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Skeleton } from 'skullet/react'
 import { AnnotationOverlay } from './annotation-overlay'
+import { tagAttributes, type Tag } from './tags'
 import type { PlatformName } from './types'
 
 export function domain(url: string) {
@@ -48,7 +49,7 @@ export function OGImage(props: {
   isLoading?: boolean
   /** Plays a GIF on repeat, for platforms that animate them. Otherwise shows its first frame. */
   animateGif?: boolean
-  tag?: string | null
+  tag?: Tag | string | null
 }) {
   const hasImage = Boolean(props.src && props.isValidImage)
   const src = React.useContext(GifImagesContext).has(props.src)
@@ -68,7 +69,7 @@ export function OGImage(props: {
         <img
           src={src}
           alt="og preview"
-          data-tag={props.tag ?? undefined}
+          {...tagAttributes(props.tag)}
           className={cn(
             'block object-cover outline-1 -outline-offset-1 outline-black/5',
             props.className
@@ -106,12 +107,12 @@ export function PreviewCard(props: {
 
 export function PreviewTitle(props: {
   className?: string
-  tag?: string | null
+  tag?: Tag | string | null
   children: React.ReactNode
 }) {
   return (
     <p
-      data-tag={props.tag ?? undefined}
+      {...tagAttributes(props.tag)}
       className={cn(
         'text-foreground line-clamp-2 text-[15px] leading-5 font-medium tracking-[-0.24px] text-pretty',
         props.className
@@ -125,12 +126,12 @@ export function PreviewTitle(props: {
 /** Descriptions and domains. */
 export function PreviewText(props: {
   className?: string
-  tag?: string | null
+  tag?: Tag | string | null
   children: React.ReactNode
 }) {
   return (
     <p
-      data-tag={props.tag ?? undefined}
+      {...tagAttributes(props.tag)}
       className={cn(
         'text-muted-foreground text-[13px] leading-[18px] text-pretty',
         props.className

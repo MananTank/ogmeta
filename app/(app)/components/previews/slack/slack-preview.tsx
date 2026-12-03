@@ -13,13 +13,18 @@ import {
   SAMPLE_TITLE,
 } from '../common'
 import { type DocumentMetadata } from '@/lib/og-types'
-import { DOC_DESCRIPTION_TAG, DOC_TITLE_TAG, firstTagged } from '../tags'
+import {
+  DOC_DESCRIPTION_TAG,
+  DOC_TITLE_TAG,
+  firstTagged,
+  type Tag,
+} from '../tags'
 import type { PlatformPreviewsProps } from '../types'
 
 /** Slack shows up to this many characters before "… Show more". */
 const SLACK_UNFURL_DESCRIPTION_MAX = 700
 
-function SlackUnfurlDescription(props: { text: string; tag: string | null }) {
+function SlackUnfurlDescription(props: { text: string; tag: Tag | null }) {
   const [expanded, setExpanded] = useState(false)
 
   if (props.text.length <= SLACK_UNFURL_DESCRIPTION_MAX) {
@@ -111,11 +116,11 @@ export function SlackPreview(props: PlatformPreviewsProps) {
 
 function effectiveSlackPreview(data: DocumentMetadata): {
   title: string
-  titleTag: string | null
+  titleTag: Tag | null
   description: string
-  descriptionTag: string | null
+  descriptionTag: Tag | null
   image: string
-  imageTag: string | null
+  imageTag: Tag | null
   isValidImage: boolean
 } {
   const og = data.openGraph
@@ -136,6 +141,10 @@ function effectiveSlackPreview(data: DocumentMetadata): {
   const hasTwImage = Boolean(tw.image?.trim()) && tw.isValidImage
   const image = hasOgImage ? og.image : hasTwImage ? tw.image : ''
   const isValidImage = hasOgImage || hasTwImage
+  const imageTag = firstTagged([
+    [hasOgImage ? og.image : undefined, 'og:image'],
+    [hasTwImage ? tw.image : undefined, 'twitter:image'],
+  ]).tag
 
   return {
     title: title.value,
@@ -143,7 +152,7 @@ function effectiveSlackPreview(data: DocumentMetadata): {
     description: description.value,
     descriptionTag: description.tag,
     image,
-    imageTag: hasOgImage ? 'og:image' : hasTwImage ? 'twitter:image' : null,
+    imageTag,
     isValidImage,
   }
 }

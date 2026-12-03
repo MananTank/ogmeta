@@ -1,11 +1,15 @@
 'use client'
 
 import * as React from 'react'
+import { cn } from '@/lib/utils'
+import type { ChainLink } from './tags'
 
 type Box = { left: number; top: number; right: number; bottom: number }
 
 type Part = {
   tag: string
+  /** Every tag the platform tries for this part, in order */
+  chain: ChainLink[]
   isMedia: boolean
   /** The element's own box */
   block: Box
@@ -30,6 +34,8 @@ type Placed = {
   column: number | null
   leader: string | null
   badge: { x: number; y: number; align: BadgeAlign }
+  /** Away from the card, where the badge's fallback chain opens */
+  direction: Direction
 }
 
 /** Which of the badge's edges, or its center, sits at its x */
@@ -61,6 +67,8 @@ const DIAMOND_RADIUS = 3.5
 const LEADER_SPACING = 2 * LEADER_INSET + BADGE_GAP
 /** From a leader to any badge it passes */
 const LEADER_CLEARANCE = 16
+/** Between a badge and its fallback chain */
+const CHAIN_CARD_GAP = 6
 
 /** Annotates each `[data-tag]` part inside `content` with the tag it came from */
 export function AnnotationOverlay(props: {
@@ -68,6 +76,8 @@ export function AnnotationOverlay(props: {
   content: HTMLElement
 }) {
   const [frame, setFrame] = React.useState<Frame | null>(null)
+  /** The badge whose fallback chain is open */
+  const [active, setActive] = React.useState<number | null>(null)
 
   React.useLayoutEffect(() => {
     const section = props.section
@@ -111,7 +121,7 @@ export function AnnotationOverlay(props: {
       childList: true,
       characterData: true,
       attributes: true,
-      attributeFilter: ['data-tag', 'src'],
+      attributeFilter: ['data-tag', 'data-chain', 'src'],
     })
     document.fonts.ready.then(update)
     update()
@@ -127,6 +137,7 @@ export function AnnotationOverlay(props: {
   if (!frame || frame.parts.length === 0) return null
 
   const placed = layout(frame)
+  const activeItem = active === null ? null : placed[active]
 
   return (
     <div
@@ -142,11 +153,20 @@ export function AnnotationOverlay(props: {
         viewBox={`0 0 ${frame.width} ${frame.height}`}
       >
         {placed.map((item, i) => (
-          <g key={i}>
+          <g
+            key={i}
+            className={cn(
+              'transition-opacity duration-150 ease-out motion-reduce:transition-none',
+              active !== null && active !== i && 'opacity-30'
+            )}
+          >
             {item.leader && (
               <path
                 d={item.leader}
-                className="stroke-foreground/15 fill-none"
+                className={cn(
+                  'fill-none transition-[stroke] duration-150 ease-out motion-reduce:transition-none',
+                  active === i ? 'stroke-foreground/40' : 'stroke-foreground/15'
+                )}
               />
             )}
             {item.anchor && (
@@ -165,8 +185,16 @@ export function AnnotationOverlay(props: {
           x={item.badge.x}
           y={item.badge.y}
           align={item.badge.align}
+          isActive={active === i}
+          isDimmed={active !== null && active !== i}
+          onActiveChange={(isActive) =>
+            setActive((current) =>
+              isActive ? i : current === i ? null : current
+            )
+          }
         />
       ))}
+      {activeItem && <ChainCard key={active} item={activeItem} />}
     </div>
   )
 }
@@ -177,15 +205,37 @@ const ALIGN_SHIFT: Record<BadgeAlign, string> = {
   end: '-100%',
 }
 
+const CARD_SHADOW =
+  'shadow-[0_0_0_1px_rgb(0_0_0/0.07),0_1px_2px_rgb(0_0_0/0.05)] [corner-shape:squircle]'
+
 function Callout(props: {
   tag: string
   x: number
   y: number
   align: BadgeAlign
+  isActive: boolean
+  isDimmed: boolean
+  onActiveChange: (isActive: boolean) => void
 }) {
   return (
     <span
-      className="bg-background text-muted-foreground absolute top-0 left-0 rounded-[7px] px-2 text-xs leading-[22px] font-medium whitespace-nowrap shadow-[0_0_0_1px_rgb(0_0_0/0.07),0_1px_2px_rgb(0_0_0/0.05)] [corner-shape:squircle] supports-[corner-shape:squircle]:rounded-[11px]"
+      // Hover opens the chain with a mouse; a tap toggles it on touch
+      onPointerEnter={(event) => {
+        if (event.pointerType === 'mouse') props.onActiveChange(true)
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'mouse') props.onActiveChange(false)
+      }}
+      onClick={(event) => {
+        if ((event.nativeEvent as PointerEvent).pointerType !== 'mouse') {
+          props.onActiveChange(!props.isActive)
+        }
+      }}
+      className={cn(
+        'bg-background text-muted-foreground pointer-events-auto absolute top-0 left-0 cursor-default rounded-[7px] px-2 text-xs leading-[22px] font-medium whitespace-nowrap transition-opacity duration-150 ease-out supports-[corner-shape:squircle]:rounded-[11px] motion-reduce:transition-none',
+        CARD_SHADOW,
+        props.isDimmed && 'opacity-30'
+      )}
       style={{
         height: BADGE_HEIGHT,
         transform: `translate(${props.x}px, ${props.y}px) translate(${ALIGN_SHIFT[props.align]}, -50%)`,
@@ -193,6 +243,98 @@ function Callout(props: {
     >
       {props.tag}
     </span>
+  )
+}
+
+/** Every tag the platform tries for a part, in order, opening away from the card */
+function ChainCard(props: { item: Placed }) {
+  const { badge, direction, part } = props.item
+  const usedIndex = part.chain.findIndex((link) => link.name === part.tag)
+  const top =
+    direction === 'up'
+      ? badge.y - BADGE_HEIGHT / 2 - CHAIN_CARD_GAP
+      : badge.y + BADGE_HEIGHT / 2 + CHAIN_CARD_GAP
+  const originX =
+    badge.align === 'start'
+      ? 'left'
+      : badge.align === 'end'
+        ? 'right'
+        : 'center'
+
+  return (
+    <div
+      className="absolute top-0 left-0 z-10"
+      style={{
+        transform: `translate(${badge.x}px, ${top}px) translate(${ALIGN_SHIFT[badge.align]}, ${direction === 'up' ? '-100%' : '0'})`,
+      }}
+    >
+      <div
+        className={cn(
+          'bg-background animate-in fade-in zoom-in-95 rounded-[9px] p-1 text-xs whitespace-nowrap duration-150 ease-out supports-[corner-shape:squircle]:rounded-[14px] motion-reduce:animate-none',
+          CARD_SHADOW
+        )}
+        style={{
+          transformOrigin: `${originX} ${direction === 'up' ? 'bottom' : 'top'}`,
+        }}
+      >
+        <ol className="relative">
+          {part.chain.length > 1 && (
+            <span
+              aria-hidden
+              className="bg-foreground/15 absolute top-3 bottom-3 left-[12.5px] w-px"
+            />
+          )}
+          {part.chain.map((link, i) => {
+            const isUsed = i === usedIndex
+            return (
+              <li
+                key={link.name}
+                className="flex h-6 items-center gap-2.5 pr-1.5 pl-2"
+              >
+                <svg
+                  aria-hidden
+                  width="10"
+                  height="10"
+                  viewBox="0 0 10 10"
+                  className="relative shrink-0"
+                >
+                  <path
+                    d={diamond(5, 5)}
+                    className={cn(
+                      isUsed
+                        ? 'fill-foreground stroke-foreground'
+                        : link.isSet
+                          ? 'fill-background stroke-foreground/50'
+                          : 'fill-background stroke-foreground/25'
+                    )}
+                  />
+                </svg>
+                <span
+                  className={cn(
+                    'font-medium',
+                    isUsed
+                      ? 'text-foreground'
+                      : link.isSet
+                        ? 'text-muted-foreground'
+                        : 'text-muted-foreground/50 decoration-muted-foreground/40 line-through'
+                  )}
+                >
+                  {link.name}
+                </span>
+                <span className="text-muted-foreground/60 ml-auto pl-5 text-[11px]">
+                  {isUsed ? 'used' : link.isSet ? 'fallback' : 'not set'}
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+        {part.chain.length === 1 && (
+          <p className="text-muted-foreground/60 px-2 pt-0.5 pb-1 text-[11px]">
+            No fallback
+          </p>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -250,6 +392,7 @@ function measure(
       return [
         {
           tag,
+          chain: readChain(element, tag),
           isMedia,
           block,
           ink,
@@ -273,6 +416,15 @@ function measure(
     subject: round(subject),
     parts,
   }
+}
+
+/** A part's fallback chain, or just its own tag when it has none */
+function readChain(element: HTMLElement, tag: string): ChainLink[] {
+  try {
+    const chain: unknown = JSON.parse(element.dataset.chain ?? '')
+    if (Array.isArray(chain) && chain.length > 0) return chain
+  } catch {}
+  return [{ name: tag, isSet: true }]
 }
 
 type Anchored = { part: Part; anchor: { x: number; y: number } }
@@ -460,6 +612,7 @@ function placeRow(
           y: edge + (sign * BADGE_HEIGHT) / 2,
           align: slot.align,
         },
+        direction,
       }
     })
     if (isClear(frame, placed)) {
@@ -530,6 +683,7 @@ function placeInside(part: Part): Placed {
           align: 'start',
         }
       : { x: part.block.right - 2, y: middle(part.ink), align: 'end' },
+    direction: 'down',
   }
 }
 

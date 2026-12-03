@@ -18,6 +18,7 @@ import {
   DOC_TITLE_TAG,
   firstTagged,
   URL_TAG,
+  type Tag,
 } from '../tags'
 import type { PlatformPreviewsProps } from '../types'
 
@@ -86,9 +87,9 @@ type FacebookPreviewImageMode = 'large' | 'broken' | 'none'
 
 export function effectiveFacebookPreview(data: DocumentMetadata): {
   title: string
-  titleTag: string | null
+  titleTag: Tag | null
   description: string
-  descriptionTag: string | null
+  descriptionTag: Tag | null
   imageMode: FacebookPreviewImageMode
   /** Absolute og:image URL when mode is `large` or `broken` */
   imageSrc: string

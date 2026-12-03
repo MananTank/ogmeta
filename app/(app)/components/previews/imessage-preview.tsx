@@ -12,6 +12,7 @@ import {
   SAMPLE_DOMAIN,
   SAMPLE_TITLE,
 } from './common'
+import { tagAttributes } from './tags'
 import type { PlatformPreviewsProps } from './types'
 
 export function IMessagePreview(props: PlatformPreviewsProps) {
@@ -38,7 +39,7 @@ export function IMessagePreview(props: PlatformPreviewsProps) {
               muted
               loop
               playsInline
-              data-tag="og:video"
+              {...tagAttributes('og:video')}
               className="block aspect-[1.91/1] w-full shrink-0 bg-black object-cover outline-1 -outline-offset-1 outline-black/5"
             />
           ) : (

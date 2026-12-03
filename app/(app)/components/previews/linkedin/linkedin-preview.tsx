@@ -13,7 +13,12 @@ import {
   SAMPLE_DOMAIN,
   SAMPLE_TITLE,
 } from '../common'
-import { DOC_DESCRIPTION_TAG, DOC_TITLE_TAG, firstTagged } from '../tags'
+import {
+  DOC_DESCRIPTION_TAG,
+  DOC_TITLE_TAG,
+  firstTagged,
+  type Tag,
+} from '../tags'
 import type { PlatformPreviewsProps } from '../types'
 
 export function LinkedInPreview(props: PlatformPreviewsProps) {
@@ -77,9 +82,9 @@ const LINKEDIN_FALLBACK_TITLE = 'Web Link'
 export function effectiveLinkedInPreview(data: DocumentMetadata): {
   title: string
   /** Null for LinkedIn's own fallback title */
-  titleTag: string | null
+  titleTag: Tag | null
   description: string
-  descriptionTag: string | null
+  descriptionTag: Tag | null
   showImage: boolean
   imageSrc: string
 } {
