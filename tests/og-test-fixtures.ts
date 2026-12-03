@@ -109,6 +109,57 @@ export const OG_TEST_FIXTURES: Record<string, OgTestFixture> = {
       },
     },
   },
+  // Video variations
+  video: {
+    name: 'Video',
+    config: {
+      title: 'short',
+      desc: 'short',
+      og: {
+        title: 'short',
+        desc: 'short',
+        image: '1200/630',
+        video: '1200/630',
+        type: 'video.other',
+      },
+      twitter: {
+        title: 'short',
+        card: 'summary_large_image',
+        description: 'short',
+        image: '1200/630',
+      },
+    },
+  },
+  'video-no-image': {
+    name: 'Video without image',
+    config: {
+      title: 'short',
+      desc: 'short',
+      og: {
+        title: 'short',
+        desc: 'short',
+        image: 'none',
+        video: '1200/630',
+        type: 'video.other',
+      },
+      twitter: 'none',
+    },
+  },
+  'video-broken': {
+    name: 'Broken video link',
+    config: {
+      title: 'short',
+      desc: 'short',
+      og: {
+        title: 'short',
+        desc: 'short',
+        image: '1200/630',
+        video: 'broken',
+        type: 'video.other',
+      },
+      twitter: 'none',
+    },
+  },
   // Partial Data
   'only-twitter': {
     name: 'Twitter tags only',

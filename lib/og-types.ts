@@ -11,6 +11,8 @@ export interface DocumentMetadata {
     image: string
     isValidImage: boolean
     isGifImage: boolean
+    video: string
+    isValidVideo: boolean
     siteName: string
   }
   twitter: {

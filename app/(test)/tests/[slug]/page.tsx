@@ -47,6 +47,11 @@ const IMAGE_LABELS: Record<string, string> = {
   broken: 'Broken link',
 }
 
+const VIDEO_LABELS: Record<string, string> = {
+  '1200/630': 'MP4, 1200×630',
+  broken: 'Broken link',
+}
+
 export default async function Page({
   params,
 }: {
@@ -122,6 +127,12 @@ function OpenGraphTags(props: { config: OGTestOptions }) {
             label="og:image"
             value={IMAGE_LABELS[og.image] ?? null}
           />
+          {og.video && (
+            <TestsField
+              label="og:video"
+              value={VIDEO_LABELS[og.video] ?? null}
+            />
+          )}
           <TestsField label="og:type" value={og.type} />
         </TestsCard>
       )}

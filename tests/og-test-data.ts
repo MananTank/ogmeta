@@ -3,13 +3,15 @@ import { joyful } from 'joyful'
 
 type Content = 'none' | 'short' | 'long'
 type Image = 'none' | '1/1' | '1200/630' | 'broken'
-type OGType = 'website' | 'article'
+type Video = 'none' | '1200/630' | 'broken'
+type OGType = 'website' | 'article' | 'video.other'
 type TwitterCardType = 'summary' | 'summary_large_image' | 'none'
 
 type OGMetadataOptions = {
   title: Content
   desc: Content
   image: Image
+  video?: Video
   type: OGType
   url?: string
 }
@@ -168,7 +170,12 @@ export function getContent(
 }
 
 export function hasAnyOg(og: OGMetadataOptions): boolean {
-  return og.title !== 'none' || og.desc !== 'none' || og.image !== 'none'
+  return (
+    og.title !== 'none' ||
+    og.desc !== 'none' ||
+    og.image !== 'none' ||
+    ogVideoPath(og.video) !== null
+  )
 }
 
 /** Public path under `/public` for fixture images (resolved with `metadataBase`). */
@@ -182,6 +189,18 @@ export function ogImagePath(image: Image): string | null {
       return '/og-test/1200-630.png'
     case 'broken':
       return '/og-test/this-file-does-not-exist-ogmeta.png'
+    default:
+      return null
+  }
+}
+
+/** Public path under `/public` for fixture videos, or `null` when omitted. */
+export function ogVideoPath(video: Video | undefined): string | null {
+  switch (video) {
+    case '1200/630':
+      return '/og-test/1200-630.mp4'
+    case 'broken':
+      return '/og-test/this-file-does-not-exist-ogmeta.mp4'
     default:
       return null
   }
@@ -271,6 +290,7 @@ export function generateNextjsMetadata(
     const ogDesc = getContent('description', og.desc, 'og')
 
     const ogImagePathname = og.image !== 'none' ? ogImagePath(og.image) : null
+    const ogVideoPathname = ogVideoPath(og.video)
 
     metadata.openGraph = {
       type: og.type,
@@ -279,6 +299,19 @@ export function generateNextjsMetadata(
       ...(ogTitle ? { title: ogTitle } : {}),
       ...(ogDesc ? { description: ogDesc } : {}),
       ...(ogImagePathname ? { images: [{ url: ogImagePathname }] } : {}),
+      ...(ogVideoPathname
+        ? {
+            videos: [
+              {
+                // Next resolves image URLs against metadataBase, but not video URLs
+                url: new URL(ogVideoPathname, metadataBase).href,
+                type: 'video/mp4',
+                width: 1200,
+                height: 630,
+              },
+            ],
+          }
+        : {}),
     }
   }
 

@@ -10,7 +10,7 @@ type DocumentMetadataResult =
 
 export const fetchDocumentMetadata = unstable_cache(
   async (url: string) => fetchDocumentMetadata_Uncached(url),
-  ['og-metadata-v3'],
+  ['og-metadata-v4'],
   {
     revalidate: 60 * 5, // 5 mins
     tags: ['og-metadata'],
@@ -149,6 +149,15 @@ async function parseOpenGraphSlice(
     'meta[name="og:image"]',
   ]).trim()
 
+  const video = getContentFromSelectors($, [
+    'meta[property="og:video:secure_url"]',
+    'meta[name="og:video:secure_url"]',
+    'meta[property="og:video:url"]',
+    'meta[name="og:video:url"]',
+    'meta[property="og:video"]',
+    'meta[name="og:video"]',
+  ]).trim()
+
   const ogSiteName = getContentFromSelectors($, [
     'meta[property="og:site_name"]',
     'meta[name="og:site_name"]',
@@ -158,11 +167,18 @@ async function parseOpenGraphSlice(
     'meta[name="application-name"]',
   ]).trim()
 
+  const [imageCheck, isValidVideo] = await Promise.all([
+    checkImage(image),
+    validateVideo(video),
+  ])
+
   return {
     title,
     description,
     image,
-    ...(await checkImage(image)),
+    ...imageCheck,
+    video,
+    isValidVideo,
     siteName: ogSiteName || applicationName || '',
   }
 }
@@ -246,6 +262,8 @@ async function twitterProfileDocumentMetadata(pageUrl: string) {
       description,
       image: avatar,
       ...avatarCheck,
+      video: '',
+      isValidVideo: false,
       siteName: 'X',
     },
     twitter: {
@@ -262,23 +280,31 @@ async function twitterProfileDocumentMetadata(pageUrl: string) {
 }
 
 async function validateImage(imageUrl: string): Promise<boolean> {
-  return (await imageContentType(imageUrl)) !== null
+  return (await mediaContentType(imageUrl, 'image/')) !== null
+}
+
+/** Only direct video files: embed pages like YouTube's serve `text/html` */
+async function validateVideo(videoUrl: string): Promise<boolean> {
+  return (await mediaContentType(videoUrl, 'video/')) !== null
 }
 
 async function checkImage(imageUrl: string) {
-  const contentType = await imageContentType(imageUrl)
+  const contentType = await mediaContentType(imageUrl, 'image/')
   return {
     isValidImage: contentType !== null,
     isGifImage: contentType?.startsWith('image/gif') ?? false,
   }
 }
 
-/** The image's content type, or null when the URL doesn't serve an image */
-async function imageContentType(imageUrl: string): Promise<string | null> {
-  if (!imageUrl) return null
+/** The URL's content type, or null when it doesn't serve that kind of media */
+async function mediaContentType(
+  mediaUrl: string,
+  kind: 'image/' | 'video/'
+): Promise<string | null> {
+  if (!mediaUrl) return null
 
   try {
-    const response = await fetch(imageUrl, {
+    const response = await fetch(mediaUrl, {
       method: 'HEAD',
       headers: {
         'User-Agent': 'Mozilla/5.0 (compatible; OG-Preview/1.0)',
@@ -288,7 +314,7 @@ async function imageContentType(imageUrl: string): Promise<string | null> {
     if (!response.ok) return null
 
     const contentType = response.headers.get('content-type')
-    return contentType?.startsWith('image/') ? contentType : null
+    return contentType?.startsWith(kind) ? contentType : null
   } catch {
     return null
   }

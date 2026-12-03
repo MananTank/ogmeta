@@ -19,6 +19,7 @@ export const metadata: Metadata = {
 const GROUPS: { label: string; matches: (slug: string) => boolean }[] = [
   { label: 'Lengths', matches: (slug) => slug.startsWith('complete-') },
   { label: 'Images', matches: (slug) => slug.startsWith('image-') },
+  { label: 'Videos', matches: (slug) => slug.startsWith('video') },
   {
     label: 'Twitter cards',
     matches: (slug) => slug.startsWith('twitter-card-'),

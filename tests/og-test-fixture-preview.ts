@@ -7,6 +7,7 @@ import {
   hasAnyOg,
   isTwitterEntirelyOmitted,
   ogImagePath,
+  ogVideoPath,
   twitterImagePath,
 } from '@/tests/og-test-data'
 
@@ -31,6 +32,8 @@ export function generateAPIData(
     image: '',
     isValidImage: false,
     isGifImage: false,
+    video: '',
+    isValidVideo: false,
     siteName: '',
   }
 
@@ -41,6 +44,9 @@ export function generateAPIData(
     const ogPath = og.image !== 'none' ? ogImagePath(og.image) : null
     openGraph.image = ogPath ? new URL(ogPath, metadataBase).href : ''
     openGraph.isValidImage = og.image !== 'none' && og.image !== 'broken'
+    const ogVideo = ogVideoPath(og.video)
+    openGraph.video = ogVideo ? new URL(ogVideo, metadataBase).href : ''
+    openGraph.isValidVideo = og.video === '1200/630'
     openGraph.siteName = 'Site Name'
   }
 
