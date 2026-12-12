@@ -1,19 +1,17 @@
 'use client'
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { useMemo } from 'react'
 import { URLInput } from '@/app/(app)/components/url-input'
 import { useURL } from '@/app/(app)/hooks/use-url'
-import { LogoFilm } from '@/app/(app)/components/logo-film'
+import { LogoMark } from '@/components/logo-mark'
 import { LogoShader } from '@/components/logo-shader'
 import { DEFAULT_URL } from '@/lib/constants'
 import { fetchDocumentMetadata } from '@/lib/og'
 import type { DocumentMetadata } from '@/lib/og-types'
-import { fetchImagePalette } from '@/lib/palette'
 import { isValidUrl, normalizeUrlForFetch } from '@/lib/url'
 import { PlatformPreviews } from './previews/index'
-import { effectiveTwitterPreview } from './previews/twitter/utils'
 
 export function App(props: { defaultURLData: DocumentMetadata | null }) {
   const { url, setUrl, isURLReady } = useURL()
@@ -39,26 +37,6 @@ export function App(props: { defaultURLData: DocumentMetadata | null }) {
 
   const showLoadingState = ogQuery.isFetching || !isURLReady
 
-  const paletteImages = paletteImageCandidates(ogQuery.data)
-  const paletteQuery = useQuery({
-    queryKey: ['palette', ...paletteImages],
-    queryFn: async () => {
-      for (const image of paletteImages) {
-        const palette = await fetchImagePalette(image)
-        if (palette) return palette
-      }
-      return null
-    },
-    enabled: paletteImages.length > 0,
-    staleTime: Infinity,
-    placeholderData: keepPreviousData,
-  })
-  // While a new link loads, keep the last colors instead of flashing the defaults
-  const palette =
-    paletteImages.length > 0 || ogQuery.isFetching
-      ? (paletteQuery.data ?? null)
-      : null
-
   const normalizedUrl = useMemo(
     () => (url ? normalizeUrlForFetch(url) : ''),
     [url]
@@ -77,7 +55,7 @@ export function App(props: { defaultURLData: DocumentMetadata | null }) {
       <div className="h-64" />
 
       <div className="isolate mx-auto flex items-center justify-center">
-        <LogoFilm palette={palette} />
+        <LogoMark className="text-foreground h-36 w-auto" />
       </div>
 
       <div className="h-16" />
@@ -134,15 +112,4 @@ export function App(props: { defaultURLData: DocumentMetadata | null }) {
       />
     </main>
   )
-}
-
-/** Images to take colors from, in order: the one the Twitter preview shows, then og:image */
-function paletteImageCandidates(data: DocumentMetadata | undefined) {
-  if (!data) return []
-  const twitter = effectiveTwitterPreview(data)
-  const images = [
-    twitter.isValidImage ? twitter.image : '',
-    data.openGraph.isValidImage ? data.openGraph.image : '',
-  ].filter(Boolean)
-  return [...new Set(images)]
 }
