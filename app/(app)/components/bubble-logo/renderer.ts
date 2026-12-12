@@ -22,7 +22,10 @@ function smooth(value: number) {
   return t * t * (3 - 2 * t)
 }
 
-export function createRenderer(canvas: HTMLCanvasElement) {
+export function createRenderer(
+  canvas: HTMLCanvasElement,
+  options: { entrance: boolean }
+) {
   const gl = canvas.getContext('webgl2', { antialias: false, depth: false })
   const program = gl?.createProgram()
   if (!gl || !program) return null
@@ -65,6 +68,8 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   let pending: Touch | null = null
   const pixel = new Uint8Array(4)
   const drift = gl.getUniformLocation(program, 'drift')
+  const entrance = gl.getUniformLocation(program, 'entrance')
+  let entranceStart = options.entrance ? performance.now() / 1000 : null
   const bubbleFlight = gl.getUniformLocation(program, 'bubbleFlight[0]')
   const flight = new Float32Array(6)
   const oWave = gl.getUniformLocation(program, 'oWave')
@@ -220,6 +225,25 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       }
       const left = sampleBubble(time, 0, leftWave)
       const right = sampleBubble(time, 1.95, rightWave)
+      if (entranceStart !== null) {
+        const age = now - entranceStart
+        if (reduced || age >= 1.18) {
+          gl.uniform4f(entrance, 0, 0, 0, 0)
+          entranceStart = null
+        } else {
+          // The O crests first and dips as the trailing g floats into the join.
+          const lead = 1 - smooth(age / 0.61)
+          const lag = 1 - smooth((age - 0.17) / 0.62)
+          const bob = smooth((age - 0.46) / 0.34) * smooth((1.18 - age) / 0.38)
+          gl.uniform4f(
+            entrance,
+            -0.16 * lead + 0.04 * bob,
+            0.82 * lead - 0.14 * bob,
+            0.22 * lag - 0.03 * bob,
+            -0.52 * lag + 0.12 * bob
+          )
+        }
+      }
       const flying = sampleBubbleFlight(
         now - trail.flightStart,
         flight,
@@ -283,7 +307,13 @@ export function createRenderer(canvas: HTMLCanvasElement) {
         0.58 * Math.sin(0.64 * time) - 0.35 * left
       )
       gl.drawArrays(gl.TRIANGLES, 0, 3)
-      return flying || touches.length > 0 || count > 0 || film.count > 0
+      return (
+        entranceStart !== null ||
+        flying ||
+        touches.length > 0 ||
+        count > 0 ||
+        film.count > 0
+      )
     },
     dispose() {
       gl.deleteProgram(program)

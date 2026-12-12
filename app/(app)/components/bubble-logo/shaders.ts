@@ -25,6 +25,7 @@ uniform int touchCount;
 uniform vec4 contacts[${maxTouches}]; // Model-space point and interaction scale.
 uniform vec4 pulses[${maxTouches}];   // Dent depth, wave radius, wave height and glint.
 uniform vec4 drift, oWave, gWave;
+uniform vec4 entrance; // O and g offsets, in scene units.
 uniform float centerOpacity, edgeOpacity, highlights, wobble;
 uniform float iridescence, hueShift, colorBands, filmFlow;
 uniform float filmTime, centerFlow, swirlSize, fineDetail;
@@ -43,10 +44,12 @@ mat2 turn(float a) {
 const float halfSpacing = 1.015;
 
 vec3 leftLetter(vec3 p) {
+  p.xy -= entrance.xy;
   return p - vec3(-halfSpacing + .04 * drift.z, .114 * drift.x, .05 * drift.w);
 }
 
 vec3 rightLetter(vec3 p) {
+  p.xy -= entrance.zw;
   p -= vec3(halfSpacing - .035 * drift.z, .097 * drift.y, -.05 * drift.w);
   p.xy = turn(.074 * drift.w - .044) * p.xy;
   return p;
@@ -105,7 +108,7 @@ vec4 releaseBubble(vec2 uv, vec3 origin, inout vec3 center, vec3 flight, float r
 }
 
 void placeSmallBubbles(vec2 uv) {
-  vec3 origin = vec3(-halfSpacing, 0., 0.);
+  vec3 origin = vec3(-halfSpacing, 0., 0.) + vec3(entrance.xy, 0.);
   origin -= .72 * min(wobble, 1.) * leftLetter(origin);
   vec4 sway = drift * bubbleDrift;
   mat2 orbit = turn(radians(bubbleOrbit));
@@ -338,7 +341,8 @@ void main() {
     }
   }
   bool hasTrail = sheet.w > 0. || beadA.w > 0. || departingBead.w > 0. || departingDrop.w > 0.;
-  if (!hasTrail && dot(uv, uv) > 6.25) { color = vec4(0.); return; }
+  vec2 local = uv - (uv.x < 0. ? entrance.xy : entrance.zw);
+  if (!hasTrail && dot(local, local) > 6.25) { color = vec4(0.); return; }
   vec3 p = transpose(view) * vec3(uv, 2.5);
   vec3 ray = -transpose(view)[2];
   color = trace(p, ray);

@@ -1,0 +1,63 @@
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .home :is(.search, main > section, footer) {
+    /* Keep the page usable even if the renderer never initializes. */
+    animation: waitForLogo 0s 1800ms backwards;
+  }
+
+  /* The renderer sizes the canvas on its first draw. The SVG is its fallback. */
+  .home:where(:has(.hero canvas[width], .hero svg)) {
+    .hero:has(canvas),
+    .hero svg > :is(circle, path) {
+      animation: rise 1180ms backwards;
+    }
+
+    .hero svg {
+      overflow: visible;
+    }
+
+    .hero svg > path {
+      animation-delay: 120ms;
+    }
+
+    :is(.search, main > section, footer) {
+      animation: reveal 440ms cubic-bezier(0.22, 1, 0.36, 1) 760ms backwards;
+    }
+
+    .search {
+      animation-delay: 650ms;
+    }
+  }
+
+  .home :is(.search, main > section, footer):focus-within {
+    animation-delay: 0s;
+    animation-duration: 0s;
+  }
+}
+
+/* Translation keeps the canvas and its pointer coordinates in the same space. */
+@keyframes rise {
+  from {
+    transform: translateY(66dvh);
+    animation-timing-function: cubic-bezier(0.29, 0.36, 0.42, 1);
+  }
+  60% {
+    transform: translateY(-2.6dvh);
+    animation-timing-function: ease-in-out;
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes waitForLogo {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}

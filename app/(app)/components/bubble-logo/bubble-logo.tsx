@@ -22,7 +22,7 @@ export function BubbleLogo(props: {
     const surface = canvas.current
     const logo = button?.parentElement
     if (!button || !surface || !logo) return
-    const renderer = createRenderer(surface)
+    const renderer = createRenderer(surface, { entrance: !props.fullPage })
     if (!renderer) {
       setUnavailable(true)
       return
@@ -254,11 +254,11 @@ export function BubbleLogo(props: {
       cancelAnimationFrame(frame)
       renderer.dispose()
     }
-  }, [unavailable])
+  }, [unavailable, props.fullPage])
 
   useLayoutEffect(() => {
     configure.current?.(props.settings ?? defaults)
-  }, [props.settings])
+  }, [props.settings, props.fullPage])
 
   if (unavailable) return <LogoMark className="mx-auto w-[88%]" />
 
