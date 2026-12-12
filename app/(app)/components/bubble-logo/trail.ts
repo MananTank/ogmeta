@@ -94,12 +94,6 @@ export function createTrail() {
     get flightStart() {
       return flightStart
     },
-    sprout(width: number, y: number, now: number) {
-      if (bubbles.length + film.sections >= maxBubbles) return
-      const x = (Math.random() - 0.5) * width * 0.94
-      const vx = (Math.random() - 0.5) * 1.8 - x * 0.25
-      tinyBubble(x, y, vx, 1.2 + Math.random(), now)
-    },
     burst(x: number, y: number, now: number) {
       leave()
       for (let i = -1; i <= 1; i++) {

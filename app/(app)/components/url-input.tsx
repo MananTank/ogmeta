@@ -13,7 +13,6 @@ import {
 import type { DocumentMetadata } from '@/lib/og-types'
 
 export function URLInput(props: {
-  onType: (width: number) => void
   debouncedUrl: string
   setDebouncedUrl: React.Dispatch<React.SetStateAction<string>>
   isURLReady: boolean
@@ -43,15 +42,6 @@ export function URLInput(props: {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newUrl = e.target.value
-    const event = e.nativeEvent
-    if (
-      event instanceof InputEvent &&
-      event.data &&
-      (event.inputType === 'insertText' ||
-        event.inputType === 'insertCompositionText')
-    ) {
-      props.onType(e.currentTarget.clientWidth)
-    }
     setUrl(newUrl)
     setShowSuggestions(true)
 

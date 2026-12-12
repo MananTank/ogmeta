@@ -1,20 +1,17 @@
 'use client'
 
-import { type RefObject, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { LogoMark } from '@/components/logo-mark'
 import { cn } from '@/lib/utils'
 import { createRenderer } from './renderer'
 import { type BubbleSettings, defaults } from './settings'
-import { maxBubbles } from './trail'
 
 const holdDelay = 0.2
 
 export function BubbleLogo(props: {
   fullPage?: boolean
   settings?: BubbleSettings
-  spawnRef?: RefObject<((width: number) => void) | null>
 }) {
-  const { spawnRef } = props
   const [unavailable, setUnavailable] = useState(false)
   const control = useRef<HTMLButtonElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -45,8 +42,6 @@ export function BubbleLogo(props: {
     }
     let view = measure()
     let frame = 0
-    let queuedBubbles = 0
-    let inputWidth = 0
     let tap: { x: number; y: number } | null = null
     let pointer: PointerEvent | null = null
     let press: {
@@ -86,14 +81,6 @@ export function BubbleLogo(props: {
       }
 
       const seconds = now / 1000
-      for (let i = 0; i < queuedBubbles; i++) {
-        renderer.trail.sprout(
-          inputWidth * view.units,
-          view.top - view.height,
-          seconds
-        )
-      }
-      queuedBubbles = 0
       if (pointer && !reduced.matches) {
         const { x, y } = position(pointer)
         if (press) {
@@ -147,15 +134,6 @@ export function BubbleLogo(props: {
 
     function schedule() {
       if (!frame) frame = requestAnimationFrame(draw)
-    }
-
-    if (spawnRef) {
-      spawnRef.current = (width) => {
-        if (reduced.matches || !visible) return
-        inputWidth = width
-        queuedBubbles = Math.min(queuedBubbles + 1, maxBubbles)
-        schedule()
-      }
     }
 
     configure.current = (settings) => {
@@ -269,7 +247,6 @@ export function BubbleLogo(props: {
     )
 
     return () => {
-      if (spawnRef) spawnRef.current = null
       configure.current = null
       events.abort()
       visibility.disconnect()
@@ -277,7 +254,7 @@ export function BubbleLogo(props: {
       cancelAnimationFrame(frame)
       renderer.dispose()
     }
-  }, [unavailable, spawnRef])
+  }, [unavailable])
 
   useLayoutEffect(() => {
     configure.current?.(props.settings ?? defaults)
