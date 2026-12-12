@@ -1,6 +1,7 @@
 'use client'
 
 import { type DialConfig, DialRoot, useDialKitController } from 'dialkit'
+import type { ComponentProps } from 'react'
 import { createPortal } from 'react-dom'
 import { BubbleLogo } from './bubble-logo'
 import { defaults } from './settings'
@@ -40,7 +41,9 @@ const controls = {
   reset: { type: 'action', label: 'Reset Bubble' },
 } satisfies DialConfig
 
-export default function BubbleWithControls() {
+export default function BubbleWithControls(
+  props: ComponentProps<typeof BubbleLogo>
+) {
   const dial = useDialKitController('Bubble', controls, {
     id: 'ogmeta-bubble',
     persist: true,
@@ -49,7 +52,7 @@ export default function BubbleWithControls() {
 
   return (
     <>
-      <BubbleLogo settings={dial.values} />
+      <BubbleLogo {...props} settings={dial.values} />
       {createPortal(
         <DialRoot
           position="bottom-right"

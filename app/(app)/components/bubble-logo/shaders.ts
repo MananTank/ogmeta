@@ -1,5 +1,5 @@
 import { falloff, maxFilmSamples } from './film'
-import { maxBubbles, viewHeight, viewWidth } from './trail'
+import { maxBubbles } from './trail'
 
 export const maxTouches = 4
 
@@ -11,7 +11,7 @@ void main() {
 
 export const fragment = `#version 300 es
 precision highp float;
-uniform vec2 resolution;
+uniform vec4 viewport; // Scene origin (bottom left) and units per pixel.
 uniform bool picking;
 uniform int trailCount;
 uniform vec3 trailSpheres[${maxBubbles}];
@@ -314,8 +314,7 @@ vec4 trace(vec3 p, vec3 ray) {
 }
 
 void main() {
-  const vec2 viewSize = vec2(${viewWidth}, ${viewHeight});
-  vec2 uv = (gl_FragCoord.xy / resolution - .5) * viewSize;
+  vec2 uv = viewport.xy + gl_FragCoord.xy * viewport.zw;
   const float x = .1, y = .055;
   mat3 yaw = mat3(cos(x), 0., -sin(x), 0., 1., 0., sin(x), 0., cos(x));
   mat3 pitch = mat3(1., 0., 0., 0., cos(y), sin(y), 0., -sin(y), cos(y));
@@ -343,5 +342,4 @@ void main() {
   vec3 p = transpose(view) * vec3(uv, 2.5);
   vec3 ray = -transpose(view)[2];
   color = trace(p, ray);
-  if (hasTrail) color *= 1. - smoothstep(viewSize.y * .36, viewSize.y * .49, uv.y);
 }`

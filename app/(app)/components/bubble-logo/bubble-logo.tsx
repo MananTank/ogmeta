@@ -1,14 +1,20 @@
 'use client'
 
-import { useLayoutEffect, useRef, useState } from 'react'
+import { type RefObject, useLayoutEffect, useRef, useState } from 'react'
 import { LogoMark } from '@/components/logo-mark'
+import { cn } from '@/lib/utils'
 import { createRenderer } from './renderer'
 import { type BubbleSettings, defaults } from './settings'
-import { viewHeight, viewWidth } from './trail'
+import { maxBubbles } from './trail'
 
 const holdDelay = 0.2
 
-export function BubbleLogo(props: { settings?: BubbleSettings }) {
+export function BubbleLogo(props: {
+  fullPage?: boolean
+  settings?: BubbleSettings
+  spawnRef?: RefObject<((width: number) => void) | null>
+}) {
+  const { spawnRef } = props
   const [unavailable, setUnavailable] = useState(false)
   const control = useRef<HTMLButtonElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -17,15 +23,30 @@ export function BubbleLogo(props: { settings?: BubbleSettings }) {
   useLayoutEffect(() => {
     const button = control.current
     const surface = canvas.current
-    if (!button || !surface) return
+    const logo = button?.parentElement
+    if (!button || !surface || !logo) return
     const renderer = createRenderer(surface)
     if (!renderer) {
       setUnavailable(true)
       return
     }
 
+    // Anchor scene units to the logo box so a wider canvas doesn't stretch the letters.
+    const measure = () => {
+      const rect = surface.getBoundingClientRect()
+      const box = logo.getBoundingClientRect()
+      const units = 2.12 / box.height
+      return {
+        units,
+        width: rect.width * units,
+        height: rect.height * units,
+        top: (box.top + box.height / 2 - rect.top) * units,
+      }
+    }
+    let view = measure()
     let frame = 0
-    let width = surface.getBoundingClientRect().width
+    let queuedBubbles = 0
+    let inputWidth = 0
     let tap: { x: number; y: number } | null = null
     let pointer: PointerEvent | null = null
     let press: {
@@ -46,10 +67,13 @@ export function BubbleLogo(props: { settings?: BubbleSettings }) {
     const position = (event: MouseEvent) => {
       const rect = surface.getBoundingClientRect()
       return {
-        x: (event.clientX - rect.left) / rect.width,
-        y: (rect.bottom - event.clientY) / rect.height,
+        x: (event.clientX - rect.left - rect.width / 2) * view.units,
+        y: view.top - (event.clientY - rect.top) * view.units,
       }
     }
+
+    const pick = (x: number, y: number, now: number) =>
+      renderer.pick(0.5 + x / view.width, 1 + (y - view.top) / view.height, now)
 
     const draw = (now = performance.now()) => {
       frame = 0
@@ -62,35 +86,35 @@ export function BubbleLogo(props: { settings?: BubbleSettings }) {
       }
 
       const seconds = now / 1000
+      for (let i = 0; i < queuedBubbles; i++) {
+        renderer.trail.sprout(
+          inputWidth * view.units,
+          view.top - view.height,
+          seconds
+        )
+      }
+      queuedBubbles = 0
       if (pointer && !reduced.matches) {
         const { x, y } = position(pointer)
         if (press) {
           // Let the pointer take over from the initial lift as the user drags.
-          const travel = Math.hypot(
-            (x - press.x) * viewWidth,
-            (y - press.y) * viewHeight
-          )
+          const travel = Math.hypot(x - press.x, y - press.y)
           press.lift *= Math.exp(-1.5 * travel)
           press.x = x
           press.y = y
         } else {
-          renderer.trail.move(
-            (x - 0.5) * viewWidth,
-            (y - 0.5) * viewHeight,
-            seconds
-          )
+          renderer.trail.move(x, y, seconds)
         }
       }
       pointer = null
       if (press && !reduced.matches) {
         const age = seconds - press.start - holdDelay
         if (age >= 0) {
-          const x = (press.x - 0.5) * viewWidth
-          const y = (press.y - 0.5) * viewHeight
+          const { x, y } = press
           if (!press.blowing) {
             press.blowing = true
             // A bubble blown inside a letter has to reach its rim to be visible.
-            if (renderer.pick(press.x, press.y, seconds)) {
+            if (pick(x, y, seconds)) {
               press.lift = Math.max(0, 0.94 - y)
             }
           }
@@ -98,24 +122,22 @@ export function BubbleLogo(props: { settings?: BubbleSettings }) {
             x,
             y + press.lift * (1 - Math.exp(-6 * age)),
             age,
-            seconds
+            seconds,
+            view.top
           )
         }
       }
       if (tap) {
-        renderer.pick(tap.x, tap.y, seconds)
+        pick(tap.x, tap.y, seconds)
         if (!reduced.matches) {
-          renderer.trail.burst(
-            (tap.x - 0.5) * viewWidth,
-            (tap.y - 0.5) * viewHeight,
-            seconds
-          )
+          renderer.trail.burst(tap.x, tap.y, seconds)
         }
         tap = null
       }
       const scale = floating ? 2 : Math.min(4, 2 * window.devicePixelRatio)
       const responding = renderer.draw(
-        Math.round(width * scale),
+        view,
+        scale,
         time,
         seconds,
         reduced.matches
@@ -125,6 +147,15 @@ export function BubbleLogo(props: { settings?: BubbleSettings }) {
 
     function schedule() {
       if (!frame) frame = requestAnimationFrame(draw)
+    }
+
+    if (spawnRef) {
+      spawnRef.current = (width) => {
+        if (reduced.matches || !visible) return
+        inputWidth = width
+        queuedBubbles = Math.min(queuedBubbles + 1, maxBubbles)
+        schedule()
+      }
     }
 
     configure.current = (settings) => {
@@ -137,13 +168,13 @@ export function BubbleLogo(props: { settings?: BubbleSettings }) {
       visible = entry.isIntersecting
       if (visible) schedule()
     })
-    visibility.observe(button)
-    const resize = new ResizeObserver(([entry]) => {
-      if (width === entry.contentRect.width) return
-      width = entry.contentRect.width
+    visibility.observe(surface)
+    const resize = new ResizeObserver(() => {
+      view = measure()
       schedule()
     })
     resize.observe(surface)
+    resize.observe(logo)
 
     const events = new AbortController()
     const options = { signal: events.signal }
@@ -227,7 +258,7 @@ export function BubbleLogo(props: { settings?: BubbleSettings }) {
       (event) => {
         if (event.detail === 0) {
           // Keyboard activation touches the center of the O.
-          tap = { x: 0.5 - 1 / viewWidth, y: 0.5 }
+          tap = { x: -1, y: 0 }
         } else {
           if (suppressClick) return
           tap = position(event)
@@ -238,6 +269,7 @@ export function BubbleLogo(props: { settings?: BubbleSettings }) {
     )
 
     return () => {
+      if (spawnRef) spawnRef.current = null
       configure.current = null
       events.abort()
       visibility.disconnect()
@@ -245,7 +277,7 @@ export function BubbleLogo(props: { settings?: BubbleSettings }) {
       cancelAnimationFrame(frame)
       renderer.dispose()
     }
-  }, [unavailable])
+  }, [unavailable, spawnRef])
 
   useLayoutEffect(() => {
     configure.current?.(props.settings ?? defaults)
@@ -254,17 +286,28 @@ export function BubbleLogo(props: { settings?: BubbleSettings }) {
   if (unavailable) return <LogoMark className="mx-auto w-[88%]" />
 
   return (
-    <button
-      ref={control}
-      type="button"
-      aria-label="Poke the og bubble logo"
-      className="relative -top-1/2 left-1/2 block h-[calc(150%+min(3.75rem,75%))] w-[160%] -translate-x-1/2 cursor-default touch-manipulation rounded-xl select-none focus-visible:outline-2"
-    >
+    <>
+      <button
+        ref={control}
+        type="button"
+        aria-label="Poke the og bubble logo"
+        className={cn(
+          'block cursor-default touch-manipulation select-none focus-visible:outline-2',
+          props.fullPage
+            ? 'absolute inset-0 size-full focus-visible:-outline-offset-2'
+            : 'relative -top-1/2 left-1/2 h-[calc(150%+min(3.75rem,75%))] w-[160%] -translate-x-1/2 rounded-xl'
+        )}
+      />
       <canvas
         ref={canvas}
         aria-hidden
-        className="pointer-events-none absolute top-(--logo-height) left-0 aspect-[6/5] w-full -translate-y-1/2"
+        className={cn(
+          'pointer-events-none absolute top-0 h-full',
+          props.fullPage
+            ? 'left-0 w-full'
+            : 'left-1/2 w-[calc(var(--logo-height)*3.6)] min-w-[min(600px,100vw)] -translate-x-1/2'
+        )}
       />
-    </button>
+    </>
   )
 }

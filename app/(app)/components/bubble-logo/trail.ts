@@ -1,9 +1,13 @@
 import { createFilm, type Point, releaseDelay } from './film'
 import { flightDuration } from './motion'
 
-// Preserve the original logo scale (2.12 scene units per CSS logo height).
-export const viewWidth = 2.12 * 2.25 * 1.6
-export const viewHeight = 2.12 * 3
+export type BubbleView = {
+  units: number
+  width: number
+  height: number
+  top: number
+}
+
 export const maxBubbles = 24
 const slowTrailLimit = 16
 
@@ -62,6 +66,27 @@ export function createTrail() {
     distance = 0
   }
 
+  function tinyBubble(
+    x: number,
+    y: number,
+    vx: number,
+    vy: number,
+    now: number
+  ) {
+    bubbles.push({
+      x,
+      y,
+      vx,
+      vy,
+      born: now,
+      updated: now,
+      radius: 0.045 + 0.045 * Math.random(),
+      lift: 1.1 + 0.45 * Math.random(),
+      phase: Math.random() * 2 * Math.PI,
+      pooled: false,
+    })
+  }
+
   return {
     spheres,
     film,
@@ -69,26 +94,23 @@ export function createTrail() {
     get flightStart() {
       return flightStart
     },
+    sprout(width: number, y: number, now: number) {
+      if (bubbles.length + film.sections >= maxBubbles) return
+      const x = (Math.random() - 0.5) * width * 0.94
+      const vx = (Math.random() - 0.5) * 1.8 - x * 0.25
+      tinyBubble(x, y, vx, 1.2 + Math.random(), now)
+    },
     burst(x: number, y: number, now: number) {
       leave()
       for (let i = -1; i <= 1; i++) {
         if (!makeRoom()) break
         if (i === -1) spawned(now)
-        bubbles.push({
-          x,
-          y,
-          vx: i * 1.65 + Math.random() - 0.5,
-          vy: (i === 0 ? 4.2 : 2.6) + Math.random(),
-          born: now,
-          updated: now,
-          radius: 0.045 + 0.045 * Math.random(),
-          lift: 1.1 + 0.45 * Math.random(),
-          phase: Math.random() * 2 * Math.PI,
-          pooled: false,
-        })
+        const vx = i * 1.65 + Math.random() - 0.5
+        const vy = (i === 0 ? 4.2 : 2.6) + Math.random()
+        tinyBubble(x, y, vx, vy, now)
       }
     },
-    blow(x: number, y: number, age: number, now: number) {
+    blow(x: number, y: number, age: number, now: number, top: number) {
       if (!held) {
         if (!makeRoom()) return
         held = {
@@ -110,7 +132,7 @@ export function createTrail() {
       // over from this exact position and radius when the pointer lifts.
       held.radius = 0.045 + 0.76 * (1 - Math.exp(-0.46 * age))
       held.x = x
-      held.y = Math.min(2.52 - held.radius, y + held.radius * 0.88)
+      held.y = Math.min(top - held.radius, y + held.radius * 0.88)
       held.born = held.updated = now
     },
     finishBlowing(cancelled: boolean) {
@@ -181,7 +203,7 @@ export function createTrail() {
       })
       distance = 0
     },
-    sample(now: number, reduced: boolean) {
+    sample(now: number, reduced: boolean, view: BubbleView) {
       if (reduced) {
         held = null
         flightStart = -Infinity
@@ -202,12 +224,12 @@ export function createTrail() {
         b.vy *= drag
         const rise = 1 - Math.exp(-5 * age)
         const y = b.y + b.lift * (age - 0.12 * rise)
-        if (y > viewHeight / 2 + b.radius) continue
+        if (y > view.top + b.radius) continue
 
         bubbles[count] = b
         const sway = 0.16 * rise * Math.sin(b.phase + age * (2.2 + b.lift))
         const offset = count++ * 3
-        const limit = viewWidth / 2 - b.radius
+        const limit = view.width / 2 - b.radius
         spheres[offset] = Math.max(-limit, Math.min(limit, b.x + sway))
         spheres[offset + 1] = y
         spheres[offset + 2] = b.pooled

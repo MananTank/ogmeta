@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import dynamic from 'next/dynamic'
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { URLInput } from '@/app/(app)/components/url-input'
 import { useURL } from '@/app/(app)/hooks/use-url'
 import { DEFAULT_URL } from '@/lib/constants'
@@ -19,6 +19,7 @@ const HomeLogo =
     : BubbleLogo
 
 export function App(props: { defaultURLData: DocumentMetadata | null }) {
+  const spawnBubble = useRef<((width: number) => void) | null>(null)
   const { url, setUrl, isURLReady } = useURL()
   const urlIsValid = isValidUrl(url)
   const queryEnabled = isURLReady && urlIsValid
@@ -58,18 +59,17 @@ export function App(props: { defaultURLData: DocumentMetadata | null }) {
   return (
     <main>
       <div className="min-h-[90dvh] pb-16">
-        <div className="isolate mx-auto flex items-center justify-center overflow-x-clip">
+        <div className="relative isolate mx-auto flex items-center justify-center overflow-x-clip pb-[clamp(4rem,13dvh,6rem)]">
           <div className="mt-[calc(43dvh-var(--logo-height)/2)] aspect-[2.25] h-(--logo-height) [--logo-height:min(14rem,44vw,32dvh)]">
-            <HomeLogo />
+            <HomeLogo spawnRef={spawnBubble} />
           </div>
         </div>
-
-        <div className="h-[clamp(4rem,13dvh,6rem)]" />
 
         <div className="mx-auto max-w-[600px] px-6">
           <h1 className="sr-only">og meta</h1>
           <div className="relative mx-auto max-w-[560px]">
             <URLInput
+              onType={(width) => spawnBubble.current?.(width)}
               debouncedUrl={url}
               setDebouncedUrl={setUrl}
               isURLReady={isURLReady}

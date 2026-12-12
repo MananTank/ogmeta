@@ -1,7 +1,7 @@
 import { sampleBubble, sampleBubbleFlight } from './motion'
 import { type BubbleSettings, defaults } from './settings'
 import { fragment, maxTouches, vertex } from './shaders'
-import { createTrail, viewHeight, viewWidth } from './trail'
+import { type BubbleView, createTrail } from './trail'
 
 const letterSettleSeconds = 2.4
 const smallBubbleSettleSeconds = 1
@@ -72,7 +72,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   const filmTime = gl.getUniformLocation(program, 'filmTime')
   const hueShift = gl.getUniformLocation(program, 'hueShift')
   const filmFlow = gl.getUniformLocation(program, 'filmFlow')
-  const resolution = gl.getUniformLocation(program, 'resolution')
+  const viewport = gl.getUniformLocation(program, 'viewport')
   const leftWave = new Float32Array(4)
   const rightWave = new Float32Array(4)
   let baseFlow = defaults.color.filmFlow
@@ -141,15 +141,29 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       }
       return pixel[3] === 255
     },
-    draw(width: number, time: number, now: number, reduced: boolean) {
-      const height = Math.round((width * viewHeight) / viewWidth)
+    draw(
+      view: BubbleView,
+      scale: number,
+      time: number,
+      now: number,
+      reduced: boolean
+    ) {
+      const width = Math.round((view.width * scale) / view.units)
+      const height = Math.round((view.height * scale) / view.units)
+      if (!width || !height) return false
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width
         canvas.height = height
         gl.viewport(0, 0, width, height)
       }
-      gl.uniform2f(resolution, width, height)
-      const count = trail.sample(now, reduced)
+      gl.uniform4f(
+        viewport,
+        -view.width / 2,
+        view.top - view.height,
+        view.width / width,
+        view.height / height
+      )
+      const count = trail.sample(now, reduced, view)
       gl.uniform1i(trailCount, count)
       if (count) gl.uniform3fv(trailSpheres, trail.spheres, 0, count * 3)
       const { film } = trail
@@ -206,7 +220,11 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       }
       const left = sampleBubble(time, 0, leftWave)
       const right = sampleBubble(time, 1.95, rightWave)
-      const flying = sampleBubbleFlight(now - trail.flightStart, flight)
+      const flying = sampleBubbleFlight(
+        now - trail.flightStart,
+        flight,
+        view.top
+      )
       gl.uniform3fv(bubbleFlight, flight)
       // Share one deformation budget so repeated hits can't stack deep dents.
       let remaining = 1

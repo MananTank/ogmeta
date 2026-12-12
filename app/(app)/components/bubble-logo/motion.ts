@@ -4,7 +4,11 @@ const stagger = 0.35
 export const flightDuration = riseDuration + stagger
 
 // Release the pair a little apart, then let the O replenish each one.
-export function sampleBubbleFlight(elapsed: number, flight: Float32Array) {
+export function sampleBubbleFlight(
+  elapsed: number,
+  flight: Float32Array,
+  top: number
+) {
   flight.fill(0)
   if (elapsed >= flightDuration) return false
   for (let i = 0; i < 2; i++) {
@@ -16,7 +20,9 @@ export function sampleBubbleFlight(elapsed: number, flight: Float32Array) {
     flight[i * 3 + 1] =
       (1 - Math.exp(-lift * 2)) *
       (0.2 * Math.sin(2.6 * age + i * 1.7) + (i ? 0.12 : -0.16))
-    flight[i * 3 + 2] = lift * (i ? 1.85 : 1.55)
+    // Even on tall screens the pair should clear the canvas before recycling.
+    const speed = Math.max(i ? 1.85 : 1.55, (top + 0.5) / (riseDuration - 0.55))
+    flight[i * 3 + 2] = lift * speed
   }
   return true
 }
