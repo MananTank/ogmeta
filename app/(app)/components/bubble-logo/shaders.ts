@@ -1,4 +1,4 @@
-import { falloff, filmDepth, maxFilmSamples } from './film'
+import { falloff, maxFilmSamples } from './film'
 import { maxBubbles, viewHeight, viewWidth } from './trail'
 
 export const maxTouches = 4
@@ -14,7 +14,7 @@ precision highp float;
 uniform vec2 resolution;
 uniform bool picking;
 uniform int trailCount;
-uniform vec4 trailSpheres[${maxBubbles}];
+uniform vec3 trailSpheres[${maxBubbles}];
 uniform int filmCount;
 uniform vec3 filmSamples[${maxFilmSamples}];
 uniform vec4 filmBounds;
@@ -112,6 +112,13 @@ vec2 surface(vec3 p) {
   return vec2(min(bead, drop), (bead < drop ? .3 : .16) * bubbleSize);
 }
 
+// Intersect the cursor ray with the letters' midplane (model z = 0).
+// The camera is tilted, so the matching view depth varies across the logo.
+vec4 onLogoPlane(vec2 center, float radius) {
+  float depth = -dot(center, view[2].xy) / view[2].z;
+  return vec4(transpose(view) * vec3(center, depth), radius);
+}
+
 // While the film is connected, its metaballs share a depth plane. Their
 // Gaussian sum along this ray has the same surface and normal as one local
 // sphere centered at the weighted mean. Evaluate it once, not per march step.
@@ -129,7 +136,12 @@ vec4 filmAt(vec2 uv) {
   if (density < .001) return vec4(0.);
   center /= density;
   float radius2 = log(density) / k + dot(center, center);
-  return vec4(uv + center, ${filmDepth}, sqrt(max(0., radius2)));
+  return onLogoPlane(uv + center, sqrt(max(0., radius2)));
+}
+
+float joinBubble(float d, vec3 p, vec4 bubble) {
+  float width = min(1.2 * bubble.w, .2);
+  return weld(d, length(p - bubble.xyz) - bubble.w, width);
 }
 
 float dist(vec3 p) {
@@ -144,9 +156,9 @@ float dist(vec3 p) {
     float ripple = pulse.z * exp(-22. * front * front);
     d += contact.w * (dent - ripple);
   }
-  if (sheet.w > 0.) d = weld(d, length(p - sheet.xyz) - sheet.w, .85 * sheet.w);
-  if (beadA.w > 0.) d = weld(d, length(p - beadA.xyz) - beadA.w, .85 * beadA.w);
-  if (beadB.w > 0.) d = weld(d, length(p - beadB.xyz) - beadB.w, .85 * beadB.w);
+  if (sheet.w > 0.) d = joinBubble(d, p, sheet);
+  if (beadA.w > 0.) d = joinBubble(d, p, beadA);
+  if (beadB.w > 0.) d = joinBubble(d, p, beadB);
   return d;
 }
 
@@ -290,16 +302,15 @@ void main() {
     if (filmCount > 0 && all(greaterThanEqual(uv, filmBounds.xy)) &&
         all(lessThanEqual(uv, filmBounds.zw))) {
       sheet = filmAt(uv);
-      sheet.xyz = transpose(view) * sheet.xyz;
     }
     for (int i = trailCount - 1; i >= 0; i--) {
-      vec4 bead = trailSpheres[i];
+      vec3 bead = trailSpheres[i];
       vec2 delta = uv - bead.xy;
-      float reach = 2. * bead.w;
+      float reach = 2.2 * bead.z;
       if (dot(delta, delta) >= reach * reach) continue;
-      bead.xyz = transpose(view) * bead.xyz;
-      if (beadA.w == 0.) beadA = bead;
-      else { beadB = bead; break; }
+      vec4 sphere = onLogoPlane(bead.xy, bead.z);
+      if (beadA.w == 0.) beadA = sphere;
+      else { beadB = sphere; break; }
     }
   }
   bool hasTrail = sheet.w > 0. || beadA.w > 0.;

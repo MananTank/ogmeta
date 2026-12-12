@@ -1,4 +1,4 @@
-import { createFilm, filmDepth, type Point, releaseDelay } from './film'
+import { createFilm, type Point, releaseDelay } from './film'
 
 // Preserve the original logo scale (2.12 scene units per CSS logo height).
 export const viewWidth = 2.12 * 2.25 * 1.6
@@ -21,7 +21,7 @@ type Bubble = {
 
 export function createTrail() {
   const bubbles: Bubble[] = []
-  const spheres = new Float32Array(maxBubbles * 4)
+  const spheres = new Float32Array(maxBubbles * 3)
   const film = createFilm((x, y, radius, section, born) => {
     bubbles.push({
       x,
@@ -66,7 +66,7 @@ export function createTrail() {
       for (let i = 0; i < bubbles.length; i++) {
         const b = bubbles[i]
         if (now - b.born < 0.25) continue
-        const gap = Math.hypot(x - spheres[4 * i], y - spheres[4 * i + 1])
+        const gap = Math.hypot(x - spheres[3 * i], y - spheres[3 * i + 1])
         const push = impulse * Math.max(0, 1 - gap / (0.3 + b.radius)) ** 2
         b.vx += 6 * push * dx
         b.vy += 4 * push * dy
@@ -135,14 +135,11 @@ export function createTrail() {
 
         bubbles[count] = b
         const sway = 0.16 * rise * Math.sin(b.phase + age * (2.2 + b.lift))
-        const offset = count++ * 4
+        const offset = count++ * 3
         const limit = viewWidth / 2 - b.radius
         spheres[offset] = Math.max(-limit, Math.min(limit, b.x + sway))
         spheres[offset + 1] = y
-        // Drift into the letters' depth plane and emerge above the logo.
-        spheres[offset + 2] =
-          (b.pooled ? filmDepth : 1.32) * Math.exp(-3 * age * age)
-        spheres[offset + 3] = b.pooled
+        spheres[offset + 2] = b.pooled
           ? b.radius
           : b.radius * (1 - Math.exp(-18 * age))
       }

@@ -148,7 +148,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       gl.uniform2f(resolution, width, height)
       const count = trail.sample(now, reduced)
       gl.uniform1i(trailCount, count)
-      if (count) gl.uniform4fv(trailSpheres, trail.spheres, 0, count * 4)
+      if (count) gl.uniform3fv(trailSpheres, trail.spheres, 0, count * 3)
       const { film } = trail
       gl.uniform1i(filmCount, film.count)
       if (film.count) {

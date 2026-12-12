@@ -1,6 +1,5 @@
 export const maxFilmSamples = 96
 export const falloff = 44
-export const filmDepth = 1.46
 export const releaseDelay = 0.075
 const poolTime = 0.56
 
