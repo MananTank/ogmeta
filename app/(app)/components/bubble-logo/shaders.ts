@@ -1,3 +1,6 @@
+import { falloff, filmDepth, maxFilmSamples } from './film'
+import { maxBubbles, viewHeight, viewWidth } from './trail'
+
 export const maxTouches = 4
 
 export const vertex = `#version 300 es
@@ -8,8 +11,16 @@ void main() {
 
 export const fragment = `#version 300 es
 precision highp float;
-uniform float resolution;
+uniform vec2 resolution;
 uniform bool picking;
+uniform int trailCount;
+uniform vec4 trailSpheres[${maxBubbles}];
+uniform int filmCount;
+uniform vec3 filmSamples[${maxFilmSamples}];
+uniform vec4 filmBounds;
+vec4 sheet = vec4(0.);
+vec4 beadA = vec4(0.), beadB = vec4(0.);
+mat3 view;
 uniform int touchCount;
 uniform vec4 contacts[${maxTouches}]; // Model-space point and interaction scale.
 uniform vec4 pulses[${maxTouches}];   // Dent depth, wave radius, wave height and glint.
@@ -101,6 +112,26 @@ vec2 surface(vec3 p) {
   return vec2(min(bead, drop), (bead < drop ? .3 : .16) * bubbleSize);
 }
 
+// While the film is connected, its metaballs share a depth plane. Their
+// Gaussian sum along this ray has the same surface and normal as one local
+// sphere centered at the weighted mean. Evaluate it once, not per march step.
+vec4 filmAt(vec2 uv) {
+  const float k = ${falloff.toFixed(1)};
+  vec2 center = vec2(0.);
+  float density = 0.;
+  for (int i = 0; i < filmCount; i++) {
+    vec3 bead = filmSamples[i];
+    vec2 delta = bead.xy - uv;
+    float influence = bead.z * exp(-k * dot(delta, delta));
+    density += influence;
+    center += influence * delta;
+  }
+  if (density < .001) return vec4(0.);
+  center /= density;
+  float radius2 = log(density) / k + dot(center, center);
+  return vec4(uv + center, ${filmDepth}, sqrt(max(0., radius2)));
+}
+
 float dist(vec3 p) {
   float d = surface(p).x;
   for (int i = 0; i < touchCount; i++) {
@@ -113,6 +144,9 @@ float dist(vec3 p) {
     float ripple = pulse.z * exp(-22. * front * front);
     d += contact.w * (dent - ripple);
   }
+  if (sheet.w > 0.) d = weld(d, length(p - sheet.xyz) - sheet.w, .85 * sheet.w);
+  if (beadA.w > 0.) d = weld(d, length(p - beadA.xyz) - beadA.w, .85 * beadA.w);
+  if (beadB.w > 0.) d = weld(d, length(p - beadB.xyz) - beadB.w, .85 * beadB.w);
   return d;
 }
 
@@ -225,7 +259,7 @@ vec4 shadeBubble(vec3 p, vec3 n) {
   return vec4(film * alpha, alpha);
 }
 
-vec4 trace(vec3 p, vec3 ray, mat3 view) {
+vec4 trace(vec3 p, vec3 ray) {
   float travel = 0.;
   // Deformation can overestimate the safe step.
   float stepScale = 1. / (1. + .34 * wobble);
@@ -244,14 +278,34 @@ vec4 trace(vec3 p, vec3 ray, mat3 view) {
 }
 
 void main() {
-  const float projectedHeight = 2.12;
-  vec2 uv = (gl_FragCoord.xy / resolution - .5) * 2.25 * projectedHeight;
-  if (dot(uv, uv) > 6.25) { color = vec4(0.); return; }
+  const vec2 viewSize = vec2(${viewWidth}, ${viewHeight});
+  vec2 uv = (gl_FragCoord.xy / resolution - .5) * viewSize;
   const float x = .1, y = .055;
   mat3 yaw = mat3(cos(x), 0., -sin(x), 0., 1., 0., sin(x), 0., cos(x));
   mat3 pitch = mat3(1., 0., 0., 0., cos(y), sin(y), 0., -sin(y), cos(y));
-  mat3 view = pitch * yaw;
+  view = pitch * yaw;
+  // Cull once per orthographic ray, outside the march and normal samples.
+  // Leave the trail out of picking so taps still reach the letters.
+  if (!picking) {
+    if (filmCount > 0 && all(greaterThanEqual(uv, filmBounds.xy)) &&
+        all(lessThanEqual(uv, filmBounds.zw))) {
+      sheet = filmAt(uv);
+      sheet.xyz = transpose(view) * sheet.xyz;
+    }
+    for (int i = trailCount - 1; i >= 0; i--) {
+      vec4 bead = trailSpheres[i];
+      vec2 delta = uv - bead.xy;
+      float reach = 2. * bead.w;
+      if (dot(delta, delta) >= reach * reach) continue;
+      bead.xyz = transpose(view) * bead.xyz;
+      if (beadA.w == 0.) beadA = bead;
+      else { beadB = bead; break; }
+    }
+  }
+  bool hasTrail = sheet.w > 0. || beadA.w > 0.;
+  if (!hasTrail && dot(uv, uv) > 6.25) { color = vec4(0.); return; }
   vec3 p = transpose(view) * vec3(uv, 2.5);
   vec3 ray = -transpose(view)[2];
-  color = trace(p, ray, view);
+  color = trace(p, ray);
+  if (hasTrail) color *= 1. - smoothstep(viewSize.y * .36, viewSize.y * .49, uv.y);
 }`

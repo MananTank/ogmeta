@@ -57,7 +57,7 @@ export function App(props: { defaultURLData: DocumentMetadata | null }) {
 
   return (
     <main>
-      <div className="isolate mx-auto flex items-center justify-center">
+      <div className="isolate mx-auto flex items-center justify-center overflow-x-clip">
         <div className="mt-[calc(50dvh-var(--logo-height)/2)] aspect-[2.25] h-(--logo-height) [--logo-height:min(14rem,44vw,32dvh)]">
           <HomeLogo />
         </div>

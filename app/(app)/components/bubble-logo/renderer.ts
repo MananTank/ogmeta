@@ -1,6 +1,7 @@
 import { sampleBubble } from './motion'
 import { type BubbleSettings, defaults } from './settings'
 import { fragment, maxTouches, vertex } from './shaders'
+import { createTrail, viewHeight, viewWidth } from './trail'
 
 const letterSettleSeconds = 2.4
 const smallBubbleSettleSeconds = 1
@@ -49,6 +50,12 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   gl.useProgram(program)
 
   const picking = gl.getUniformLocation(program, 'picking')
+  const trail = createTrail()
+  const trailCount = gl.getUniformLocation(program, 'trailCount')
+  const trailSpheres = gl.getUniformLocation(program, 'trailSpheres[0]')
+  const filmCount = gl.getUniformLocation(program, 'filmCount')
+  const filmSamples = gl.getUniformLocation(program, 'filmSamples[0]')
+  const filmBounds = gl.getUniformLocation(program, 'filmBounds')
   const touchCount = gl.getUniformLocation(program, 'touchCount')
   const contacts = gl.getUniformLocation(program, 'contacts[0]')
   const pulses = gl.getUniformLocation(program, 'pulses[0]')
@@ -77,6 +84,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   } | null = null
 
   return {
+    trail,
     configure(settings: BubbleSettings) {
       const { color, lighting, smallBubbles } = settings
       transition = null
@@ -130,12 +138,24 @@ export function createRenderer(canvas: HTMLCanvasElement) {
         strength: 0.85 + 0.3 * Math.random(),
       }
     },
-    draw(size: number, time: number, now: number, reduced: boolean) {
-      if (canvas.width !== size || canvas.height !== size) {
-        canvas.width = canvas.height = size
-        gl.viewport(0, 0, size, size)
+    draw(width: number, time: number, now: number, reduced: boolean) {
+      const height = Math.round((width * viewHeight) / viewWidth)
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width
+        canvas.height = height
+        gl.viewport(0, 0, width, height)
       }
-      gl.uniform1f(resolution, size)
+      gl.uniform2f(resolution, width, height)
+      const count = trail.sample(now, reduced)
+      gl.uniform1i(trailCount, count)
+      if (count) gl.uniform4fv(trailSpheres, trail.spheres, 0, count * 4)
+      const { film } = trail
+      gl.uniform1i(filmCount, film.count)
+      if (film.count) {
+        gl.uniform3fv(filmSamples, film.samples, 0, film.count * 3)
+        gl.uniform4fv(filmBounds, film.bounds)
+      }
+
       // A new touch releases the previous one without resetting its phase.
       // At capacity, keep only the latest pending hit until a slot fades out.
       while (touches.length) {
@@ -240,7 +260,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
         0.58 * Math.sin(0.64 * time) - 0.35 * left
       )
       gl.drawArrays(gl.TRIANGLES, 0, 3)
-      return touches.length > 0
+      return touches.length > 0 || count > 0 || film.count > 0
     },
     dispose() {
       gl.deleteProgram(program)

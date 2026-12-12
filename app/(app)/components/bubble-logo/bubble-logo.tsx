@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { LogoMark } from '@/components/logo-mark'
 import { createRenderer } from './renderer'
 import { type BubbleSettings, defaults } from './settings'
+import { viewHeight, viewWidth } from './trail'
 
 export function BubbleLogo(props: { settings?: BubbleSettings }) {
   const [unavailable, setUnavailable] = useState(false)
@@ -24,13 +25,14 @@ export function BubbleLogo(props: { settings?: BubbleSettings }) {
     let frame = 0
     let width = surface.getBoundingClientRect().width
     let tap: { x: number; y: number } | null = null
+    let pointer: PointerEvent | null = null
     let speed = 0
     let visible = true
     let time = 0
     let lastTime = 0
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 
-    function draw(now = performance.now()) {
+    const draw = (now = performance.now()) => {
       frame = 0
       const floating = speed > 0 && visible && !reduced.matches
       if (floating) {
@@ -41,12 +43,21 @@ export function BubbleLogo(props: { settings?: BubbleSettings }) {
       }
 
       const seconds = now / 1000
+      if (pointer && !reduced.matches) {
+        const rect = surface.getBoundingClientRect()
+        renderer.trail.move(
+          ((pointer.clientX - rect.left) / rect.width - 0.5) * viewWidth,
+          (0.5 - (pointer.clientY - rect.top) / rect.height) * viewHeight,
+          seconds
+        )
+      }
+      pointer = null
       if (tap) {
-        renderer?.pick(tap.x, tap.y, seconds)
+        renderer.pick(tap.x, tap.y, seconds)
         tap = null
       }
       const scale = floating ? 2 : Math.min(4, 2 * window.devicePixelRatio)
-      const responding = renderer?.draw(
+      const responding = renderer.draw(
         Math.round(width * scale),
         time,
         seconds,
@@ -79,6 +90,23 @@ export function BubbleLogo(props: { settings?: BubbleSettings }) {
 
     const events = new AbortController()
     const options = { signal: events.signal }
+    button.addEventListener(
+      'pointermove',
+      (event) => {
+        if (event.pointerType === 'touch' || reduced.matches) return
+        pointer = event
+        schedule()
+      },
+      options
+    )
+    button.addEventListener(
+      'pointerleave',
+      () => {
+        pointer = null
+        renderer.trail.leave()
+      },
+      options
+    )
     reduced.addEventListener('change', schedule, options)
     surface.addEventListener(
       'webglcontextlost',
@@ -90,7 +118,7 @@ export function BubbleLogo(props: { settings?: BubbleSettings }) {
       (event) => {
         if (event.detail === 0) {
           // Keyboard activation touches the center of the O.
-          tap = { x: 0.3, y: 0.5 }
+          tap = { x: 0.5 - 1 / viewWidth, y: 0.5 }
         } else {
           const rect = surface.getBoundingClientRect()
           tap = {
@@ -124,12 +152,12 @@ export function BubbleLogo(props: { settings?: BubbleSettings }) {
       ref={control}
       type="button"
       aria-label="Poke the og bubble logo"
-      className="relative -top-[12%] block h-[124%] w-full cursor-default touch-manipulation rounded-xl select-none focus-visible:outline-2"
+      className="relative -top-1/2 left-1/2 block h-[calc(150%+min(3.75rem,75%))] w-[160%] -translate-x-1/2 cursor-default touch-manipulation rounded-xl select-none focus-visible:outline-2"
     >
       <canvas
         ref={canvas}
         aria-hidden
-        className="pointer-events-none absolute top-1/2 left-0 aspect-square w-full -translate-y-1/2"
+        className="pointer-events-none absolute top-(--logo-height) left-0 aspect-[6/5] w-full -translate-y-1/2"
       />
     </button>
   )
