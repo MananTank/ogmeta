@@ -1,24 +1,46 @@
 'use client'
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { useMemo } from 'react'
+import dynamic from 'next/dynamic'
+import { useLayoutEffect, useMemo } from 'react'
 import { URLInput } from '@/app/(app)/components/url-input'
 import { useURL } from '@/app/(app)/hooks/use-url'
-import { LogoFilm } from '@/app/(app)/components/logo-film'
-import { LogoShader } from '@/components/logo-shader'
 import { DEFAULT_URL } from '@/lib/constants'
 import { fetchDocumentMetadata } from '@/lib/og'
 import type { DocumentMetadata } from '@/lib/og-types'
-import { fetchImagePalette } from '@/lib/palette'
 import { isValidUrl, normalizeUrlForFetch } from '@/lib/url'
+import styles from '../entrance.module.css'
+import { BubbleLogo } from './bubble-logo/bubble-logo'
 import { PlatformPreviews } from './previews/index'
-import { effectiveTwitterPreview } from './previews/twitter/utils'
+
+const HomeLogo =
+  process.env.NODE_ENV === 'development' &&
+  process.env.NEXT_PUBLIC_BUBBLE_CONTROLS === 'true'
+    ? dynamic(() => import('./bubble-logo/controls'), { ssr: false })
+    : BubbleLogo
 
 export function App(props: { defaultURLData: DocumentMetadata | null }) {
   const { url, setUrl, isURLReady } = useURL()
   const urlIsValid = isValidUrl(url)
   const queryEnabled = isURLReady && urlIsValid
+
+  useLayoutEffect(() => {
+    const previous = history.scrollRestoration
+    history.scrollRestoration = 'manual'
+    const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'instant' })
+    scrollToTop()
+
+    // Restoring a cached page skips the mount, so reset on back/forward too.
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) scrollToTop()
+    }
+    window.addEventListener('pageshow', onPageShow)
+    return () => {
+      window.removeEventListener('pageshow', onPageShow)
+      history.scrollRestoration = previous
+    }
+  }, [])
 
   const ogQuery = useQuery({
     queryKey: ['og', url],
@@ -39,26 +61,6 @@ export function App(props: { defaultURLData: DocumentMetadata | null }) {
 
   const showLoadingState = ogQuery.isFetching || !isURLReady
 
-  const paletteImages = paletteImageCandidates(ogQuery.data)
-  const paletteQuery = useQuery({
-    queryKey: ['palette', ...paletteImages],
-    queryFn: async () => {
-      for (const image of paletteImages) {
-        const palette = await fetchImagePalette(image)
-        if (palette) return palette
-      }
-      return null
-    },
-    enabled: paletteImages.length > 0,
-    staleTime: Infinity,
-    placeholderData: keepPreviousData,
-  })
-  // While a new link loads, keep the last colors instead of flashing the defaults
-  const palette =
-    paletteImages.length > 0 || ogQuery.isFetching
-      ? (paletteQuery.data ?? null)
-      : null
-
   const normalizedUrl = useMemo(
     () => (url ? normalizeUrlForFetch(url) : ''),
     [url]
@@ -74,55 +76,55 @@ export function App(props: { defaultURLData: DocumentMetadata | null }) {
 
   return (
     <main>
-      <div className="h-64" />
+      <div className="min-h-[90dvh] overflow-x-clip pb-16">
+        <div
+          className={`${styles.hero} relative isolate mx-auto flex items-center justify-center pb-[clamp(4rem,13dvh,6rem)]`}
+        >
+          <div className="mt-[calc(43dvh-var(--logo-height)/2)] aspect-[2.25] h-(--logo-height) [--logo-height:min(14rem,44vw,32dvh)]">
+            <HomeLogo />
+          </div>
+        </div>
 
-      <div className="isolate mx-auto flex items-center justify-center">
-        <LogoFilm palette={palette} />
-      </div>
-
-      <div className="h-16" />
-
-      <div className="mx-auto max-w-[600px] px-6">
-        <h1 className="sr-only">og meta</h1>
-        <div className="relative mx-auto max-w-[560px]">
-          <URLInput
-            debouncedUrl={url}
-            setDebouncedUrl={setUrl}
-            isURLReady={isURLReady}
-            metadata={ogQuery.data}
-            isLoading={showLoadingState}
-            isError={!!errorMessage}
-          />
-          <MotionConfig reducedMotion="user">
-            <AnimatePresence initial={false}>
-              {errorMessage && (
-                <motion.p
-                  key={errorMessage}
-                  role="alert"
-                  initial={{ opacity: 0, y: -4, filter: 'blur(2px)' }}
-                  animate={{
-                    opacity: 1,
-                    y: 0,
-                    filter: 'blur(0px)',
-                    transition: { duration: 0.2, ease: [0.23, 1, 0.32, 1] },
-                  }}
-                  exit={{
-                    opacity: 0,
-                    y: -4,
-                    filter: 'blur(2px)',
-                    transition: { duration: 0.15, ease: [0.4, 0, 1, 1] },
-                  }}
-                  className="text-destructive absolute inset-x-0 top-full pt-5 text-center text-[13px] leading-[18px]"
-                >
-                  {errorMessage}
-                </motion.p>
-              )}
-            </AnimatePresence>
-          </MotionConfig>
+        <div className={`${styles.search} mx-auto max-w-[600px] px-6`}>
+          <h1 className="sr-only">og meta</h1>
+          <div className="relative mx-auto max-w-[560px]">
+            <URLInput
+              debouncedUrl={url}
+              setDebouncedUrl={setUrl}
+              isURLReady={isURLReady}
+              metadata={ogQuery.data}
+              isLoading={showLoadingState}
+              isError={!!errorMessage}
+            />
+            <MotionConfig reducedMotion="user">
+              <AnimatePresence initial={false}>
+                {errorMessage && (
+                  <motion.p
+                    key={errorMessage}
+                    role="alert"
+                    initial={{ opacity: 0, y: -4, filter: 'blur(2px)' }}
+                    animate={{
+                      opacity: 1,
+                      y: 0,
+                      filter: 'blur(0px)',
+                      transition: { duration: 0.2, ease: [0.23, 1, 0.32, 1] },
+                    }}
+                    exit={{
+                      opacity: 0,
+                      y: -4,
+                      filter: 'blur(2px)',
+                      transition: { duration: 0.15, ease: [0.4, 0, 1, 1] },
+                    }}
+                    className="text-destructive absolute inset-x-0 top-full pt-5 text-center text-[13px] leading-[18px]"
+                  >
+                    {errorMessage}
+                  </motion.p>
+                )}
+              </AnimatePresence>
+            </MotionConfig>
+          </div>
         </div>
       </div>
-
-      <div className="h-32" />
 
       <PlatformPreviews
         data={ogQuery.data ?? null}
@@ -134,15 +136,4 @@ export function App(props: { defaultURLData: DocumentMetadata | null }) {
       />
     </main>
   )
-}
-
-/** Images to take colors from, in order: the one the Twitter preview shows, then og:image */
-function paletteImageCandidates(data: DocumentMetadata | undefined) {
-  if (!data) return []
-  const twitter = effectiveTwitterPreview(data)
-  const images = [
-    twitter.isValidImage ? twitter.image : '',
-    data.openGraph.isValidImage ? data.openGraph.image : '',
-  ].filter(Boolean)
-  return [...new Set(images)]
 }
