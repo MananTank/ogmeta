@@ -1,3 +1,5 @@
+export const maxTouches = 4
+
 export const vertex = `#version 300 es
 void main() {
   vec2 corner = vec2(gl_VertexID == 1 ? 2. : 0., gl_VertexID == 2 ? 2. : 0.);
@@ -7,7 +9,10 @@ void main() {
 export const fragment = `#version 300 es
 precision highp float;
 uniform float resolution;
-uniform vec2 angle;
+uniform bool picking;
+uniform int touchCount;
+uniform vec4 contacts[${maxTouches}]; // Model-space point and interaction scale.
+uniform vec4 pulses[${maxTouches}];   // Dent depth, wave radius, wave height and glint.
 uniform vec4 drift, oWave, gWave;
 uniform float centerOpacity, edgeOpacity, highlights, wobble;
 uniform float iridescence, hueShift, colorBands, filmFlow;
@@ -21,12 +26,14 @@ mat2 turn(float a) {
   return mat2(c, s, -s, c);
 }
 
+const float halfSpacing = 1.015;
+
 vec3 leftLetter(vec3 p) {
-  return p - vec3(-1.055 + .03 * drift.z, .114 * drift.x, .05 * drift.w);
+  return p - vec3(-halfSpacing + .04 * drift.z, .114 * drift.x, .05 * drift.w);
 }
 
 vec3 rightLetter(vec3 p) {
-  p -= vec3(1.055 - .026 * drift.z, .097 * drift.y, -.05 * drift.w);
+  p -= vec3(halfSpacing - .035 * drift.z, .097 * drift.y, -.05 * drift.w);
   p.xy = turn(.074 * drift.w - .044) * p.xy;
   return p;
 }
@@ -36,10 +43,19 @@ float weld(float a, float b, float width) {
   return min(a, b) - k * k * .25 / width;
 }
 
-// Merge the bowl, stem and tail without closing the g's pinched notch.
-float inflatedG(vec3 p) {
+float contactWidth() {
+  // The film stretches into a wider neck as the bubbles drift together.
+  float approach = drift.z - .3 * wobble * (oWave.x + gWave.x);
+  return mix(.12, .42, smoothstep(-.65, .8, approach));
+}
+
+float bowlDistance(vec3 p) {
   vec3 bulb = p - vec3(-.185, .36, 0.);
-  float bowl = length(bulb * vec3(.79, 1., 1.035)) - .634;
+  return length(bulb * vec3(.79, 1., 1.035)) - .634;
+}
+
+float lettersDistance(float o, vec3 p) {
+  float bowl = bowlDistance(p);
   vec3 neck = p - vec3(.595, 0., 0.);
   neck.y -= clamp(neck.y, -.29, .6);
   float stem = length(neck) - .394;
@@ -48,7 +64,9 @@ float inflatedG(vec3 p) {
   float bend = q.x < 0. ? length(vec2(min(q.x + .89, 0.), q.y + .372))
              : q.y < 0. ? abs(length(q) - .372) : length(q - vec2(.372, 0.));
   float tail = length(vec2(bend, p.z * .91)) - .338;
-  return weld(weld(bowl, stem, .285), tail, .136);
+  // Only the bowl joins the O. Keep the notch and tail clear.
+  float g = weld(weld(bowl, stem, .285), tail, .136);
+  return min(g, weld(o, bowl, contactWidth()));
 }
 
 vec3 flex(vec3 q, vec4 wave) {
@@ -64,25 +82,38 @@ vec3 flex(vec3 q, vec4 wave) {
   return q;
 }
 
-float dist(vec3 p) {
+vec2 surface(vec3 p) {
   vec3 o = leftLetter(p);
   vec3 g = rightLetter(p);
-  // Leave room for the two membranes to expand toward one another.
-  o.x += .04 * wobble;
-  g.x -= .04 * wobble;
-  float letters = min(length(flex(o, wobble * oWave)) - 1.,
-                      inflatedG(flex(g, wobble * gWave * .78)));
-  if (bubbleSize == 0.) return letters;
+  float letters = lettersDistance(length(flex(o, wobble * oWave)) - 1.,
+                                  flex(g, wobble * gWave * .78));
+  if (bubbleSize == 0.) return vec2(letters, 1.);
 
   // Let the pair ride the O's lift, leaving clearance for its wobble.
-  vec3 q = mix(p + vec3(1.055, 0., 0.), o, .72 * min(wobble, 1.));
+  vec3 q = mix(p + vec3(halfSpacing, 0., 0.), o, .72 * min(wobble, 1.));
   q.xy = turn(-radians(bubbleOrbit)) * q.xy + vec2(.06, -.06) * wobble;
   vec4 sway = drift * bubbleDrift;
   vec3 beadPos = q - vec3(-.885, .82 + .09 * sway.z, .12);
   vec3 dropPos = q - vec3(-.585 + .046 * sway.x, 1.01 + .085 * sway.w, .31);
   float bead = length(flex(beadPos, vec4(oWave.zw * wobble, 0., 0.))) - .137 * bubbleSize;
   float drop = length(flex(dropPos, vec4(gWave.wz * wobble, 0., 0.))) - .071 * bubbleSize;
-  return min(letters, min(bead, drop));
+  if (letters <= min(bead, drop)) return vec2(letters, 1.);
+  return vec2(min(bead, drop), (bead < drop ? .3 : .16) * bubbleSize);
+}
+
+float dist(vec3 p) {
+  float d = surface(p).x;
+  for (int i = 0; i < touchCount; i++) {
+    vec4 pulse = pulses[i];
+    if (pulse.x == 0. && pulse.z == 0.) continue;
+    vec4 contact = contacts[i];
+    float radius = length(p - contact.xyz) / contact.w;
+    float front = radius - pulse.y;
+    float dent = pulse.x * exp(-10. * radius * radius);
+    float ripple = pulse.z * exp(-22. * front * front);
+    d += contact.w * (dent - ripple);
+  }
+  return d;
 }
 
 vec3 normal(vec3 p) {
@@ -92,15 +123,6 @@ vec3 normal(vec3 p) {
     dist(p + e.yxy) - dist(p - e.yxy),
     dist(p + e.yyx) - dist(p - e.yyx)
   ));
-}
-
-float occlusion(vec3 p, vec3 n) {
-  float shade = 0.;
-  for (int i = 1; i <= 4; i++) {
-    float span = .032 * float(i * i);
-    shade += max(0., 1. - dist(p + n * span) / span);
-  }
-  return max(.24, 1. - .21 * shade);
 }
 
 float roundedBox(vec2 p, vec2 halfSize, float radius) {
@@ -148,19 +170,26 @@ float soapFlow(vec3 q) {
   return q.y - start + .68 * fineDetail * (small.y - q.y);
 }
 
-vec4 shadeBubble(vec3 p, vec3 n, float ao) {
+vec4 shadeBubble(vec3 p, vec3 n) {
   vec3 r = reflect(vec3(0., 0., -1.), n);
   float edge = 1. - clamp(n.z, 0., 1.);
   // The face transmits the background. Color builds at grazing angles.
   float rim = smoothstep(.04, .58, edge);
-  vec3 q = p.x < 0. ? flex(leftLetter(p), wobble * oWave)
-                    : flex(rightLetter(p), wobble * gWave * .78) + vec3(3.1, 0., 1.7);
-  float flow = filmFlow > 0. ? soapFlow(q) : 0.;
+  // Use the same blend as the surface weld so the two films meet without a cut.
+  vec3 o = flex(leftLetter(p), wobble * oWave);
+  vec3 g = flex(rightLetter(p), wobble * gWave * .78);
+  float delta = length(o) - 1. - bowlDistance(g);
+  float blend = clamp(.5 + .5 * delta / contactWidth(), 0., 1.);
+  float flow = 0.;
+  if (filmFlow > 0.) {
+    if (blend < 1.) flow = soapFlow(o);
+    if (blend > 0.) flow = mix(flow, soapFlow(g + vec3(3.1, 0., 1.7)), blend);
+  }
   float veil = centerFlow * (1. - rim) * smoothstep(0., .3, filmFlow);
   float coverage = rim + veil;
   float amount = smoothstep(0., .8, filmFlow) * coverage;
   float thickness = mix(10. * edge + 3.7 * n.y + 1.85 * n.x,
-                        5. * edge + 6. * q.y + n.x, amount);
+                        5. * edge + 6. * mix(o.y, g.y, blend) + n.x, amount);
   thickness = colorBands * thickness + 9. * filmFlow * flow * coverage + radians(hueShift);
   vec3 pearl = .52 + .43 * cos(thickness + vec3(.1, 2.25, 4.25));
   float fringe = sin(2. * thickness + 3. * flow);
@@ -181,10 +210,15 @@ vec4 shadeBubble(vec3 p, vec3 n, float ao) {
     exp(-arc * arc) * smoothstep(.46, .8, side) +
     exp(-glint * glint) * smoothstep(.22, .93, -side)
   );
+  for (int i = 0; i < touchCount; i++) {
+    vec4 contact = contacts[i];
+    vec3 offset = (p - contact.xyz) / contact.w;
+    highlight += .55 * pulses[i].w * exp(-24. * dot(offset, offset));
+  }
   highlight *= highlights;
   vec3 reflection = mix(vec3(1.), vec3(.96, .99, 1.), colorStrength);
   film = mix(film, reflection, min(1., highlight * 1.6));
-  film *= (1. - rimShade * smoothstep(.74, .99, edge)) * mix(1., ao, .5);
+  film *= 1. - rimShade * smoothstep(.74, .99, edge);
   float opacity = centerOpacity + edgeOpacity * edge * (.3 + .7 * edge);
   opacity += veil * min(centerOpacity, .1) * (1.6 - .75 * fringe);
   float alpha = clamp(opacity + .37 * highlight, 0., 1.);
@@ -193,13 +227,14 @@ vec4 shadeBubble(vec3 p, vec3 n, float ao) {
 
 vec4 trace(vec3 p, vec3 ray, mat3 view) {
   float travel = 0.;
-  // Deformation can overestimate the safe step, so shorten it for tracing only.
+  // Deformation can overestimate the safe step.
   float stepScale = 1. / (1. + .34 * wobble);
   for (int i = 0; i < 72; i++) {
     float hit = dist(p);
     if (hit < .00035) {
+      if (picking) return vec4(p / 5. + .5, surface(p).y);
       vec3 n = normal(p);
-      return shadeBubble(p, view * n, occlusion(p, n));
+      return shadeBubble(p, view * n);
     }
     travel += hit * stepScale;
     if (travel > 5.) break;
@@ -208,23 +243,15 @@ vec4 trace(vec3 p, vec3 ray, mat3 view) {
   return vec4(0.);
 }
 
-float floorShadow(vec2 uv) {
-  vec2 q = vec2(abs(uv.x) - 1.03 * abs(cos(angle.x)), uv.y + 1.39);
-  float lift = uv.x * cos(angle.x) < 0. ? drift.x : drift.y;
-  q /= vec2(.66, .087) * (1. + .09 * lift);
-  return (.095 - .027 * lift) * exp(-dot(q, q));
-}
-
 void main() {
   const float projectedHeight = 2.12;
   vec2 uv = (gl_FragCoord.xy / resolution - .5) * 2.25 * projectedHeight;
   if (dot(uv, uv) > 6.25) { color = vec4(0.); return; }
-  float x = angle.x, y = angle.y;
+  const float x = .1, y = .055;
   mat3 yaw = mat3(cos(x), 0., -sin(x), 0., 1., 0., sin(x), 0., cos(x));
   mat3 pitch = mat3(1., 0., 0., 0., cos(y), sin(y), 0., -sin(y), cos(y));
   mat3 view = pitch * yaw;
   vec3 p = transpose(view) * vec3(uv, 2.5);
   vec3 ray = -transpose(view)[2];
   color = trace(p, ray, view);
-  color.a += (1. - color.a) * floorShadow(uv);
 }`
