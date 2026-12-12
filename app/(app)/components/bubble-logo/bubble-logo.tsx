@@ -6,6 +6,8 @@ import { createRenderer } from './renderer'
 import { type BubbleSettings, defaults } from './settings'
 import { viewHeight, viewWidth } from './trail'
 
+const holdDelay = 0.2
+
 export function BubbleLogo(props: { settings?: BubbleSettings }) {
   const [unavailable, setUnavailable] = useState(false)
   const control = useRef<HTMLButtonElement>(null)
@@ -26,11 +28,28 @@ export function BubbleLogo(props: { settings?: BubbleSettings }) {
     let width = surface.getBoundingClientRect().width
     let tap: { x: number; y: number } | null = null
     let pointer: PointerEvent | null = null
+    let press: {
+      id: number
+      start: number
+      x: number
+      y: number
+      blowing: boolean
+      lift: number
+    } | null = null
+    let suppressClick = false
     let speed = 0
     let visible = true
     let time = 0
     let lastTime = 0
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+
+    const position = (event: MouseEvent) => {
+      const rect = surface.getBoundingClientRect()
+      return {
+        x: (event.clientX - rect.left) / rect.width,
+        y: (rect.bottom - event.clientY) / rect.height,
+      }
+    }
 
     const draw = (now = performance.now()) => {
       frame = 0
@@ -44,16 +63,54 @@ export function BubbleLogo(props: { settings?: BubbleSettings }) {
 
       const seconds = now / 1000
       if (pointer && !reduced.matches) {
-        const rect = surface.getBoundingClientRect()
-        renderer.trail.move(
-          ((pointer.clientX - rect.left) / rect.width - 0.5) * viewWidth,
-          (0.5 - (pointer.clientY - rect.top) / rect.height) * viewHeight,
-          seconds
-        )
+        const { x, y } = position(pointer)
+        if (press) {
+          // Let the pointer take over from the initial lift as the user drags.
+          const travel = Math.hypot(
+            (x - press.x) * viewWidth,
+            (y - press.y) * viewHeight
+          )
+          press.lift *= Math.exp(-1.5 * travel)
+          press.x = x
+          press.y = y
+        } else {
+          renderer.trail.move(
+            (x - 0.5) * viewWidth,
+            (y - 0.5) * viewHeight,
+            seconds
+          )
+        }
       }
       pointer = null
+      if (press && !reduced.matches) {
+        const age = seconds - press.start - holdDelay
+        if (age >= 0) {
+          const x = (press.x - 0.5) * viewWidth
+          const y = (press.y - 0.5) * viewHeight
+          if (!press.blowing) {
+            press.blowing = true
+            // A bubble blown inside a letter has to reach its rim to be visible.
+            if (renderer.pick(press.x, press.y, seconds)) {
+              press.lift = Math.max(0, 0.94 - y)
+            }
+          }
+          renderer.trail.blow(
+            x,
+            y + press.lift * (1 - Math.exp(-6 * age)),
+            age,
+            seconds
+          )
+        }
+      }
       if (tap) {
         renderer.pick(tap.x, tap.y, seconds)
+        if (!reduced.matches) {
+          renderer.trail.burst(
+            (tap.x - 0.5) * viewWidth,
+            (tap.y - 0.5) * viewHeight,
+            seconds
+          )
+        }
         tap = null
       }
       const scale = floating ? 2 : Math.min(4, 2 * window.devicePixelRatio)
@@ -63,7 +120,7 @@ export function BubbleLogo(props: { settings?: BubbleSettings }) {
         seconds,
         reduced.matches
       )
-      if (floating || (visible && responding)) schedule()
+      if (floating || (visible && (responding || press))) schedule()
     }
 
     function schedule() {
@@ -90,10 +147,55 @@ export function BubbleLogo(props: { settings?: BubbleSettings }) {
 
     const events = new AbortController()
     const options = { signal: events.signal }
+    const finishPress = (cancelled: boolean) => {
+      if (!press) return
+      suppressClick = cancelled || press.blowing
+      renderer.trail.finishBlowing(cancelled)
+      pointer = null
+      press = null
+      schedule()
+    }
+    button.addEventListener(
+      'pointerdown',
+      (event) => {
+        if (!event.isPrimary || event.button !== 0 || press) return
+        suppressClick = false
+        if (reduced.matches) return
+        button.setPointerCapture(event.pointerId)
+        pointer = null
+        renderer.trail.leave()
+        press = {
+          id: event.pointerId,
+          start: performance.now() / 1000,
+          ...position(event),
+          blowing: false,
+          lift: 0,
+        }
+        schedule()
+      },
+      options
+    )
+    button.addEventListener(
+      'pointerup',
+      (event) => {
+        if (press?.id === event.pointerId) finishPress(false)
+      },
+      options
+    )
+    const cancelPress = (event: PointerEvent) => {
+      if (press?.id === event.pointerId) finishPress(true)
+    }
+    button.addEventListener('pointercancel', cancelPress, options)
+    button.addEventListener('lostpointercapture', cancelPress, options)
+    window.addEventListener('blur', () => finishPress(true), options)
     button.addEventListener(
       'pointermove',
       (event) => {
-        if (event.pointerType === 'touch' || reduced.matches) return
+        if (reduced.matches || !event.isPrimary) return
+        if (
+          press ? event.pointerId !== press.id : event.pointerType === 'touch'
+        )
+          return
         pointer = event
         schedule()
       },
@@ -107,7 +209,14 @@ export function BubbleLogo(props: { settings?: BubbleSettings }) {
       },
       options
     )
-    reduced.addEventListener('change', schedule, options)
+    reduced.addEventListener(
+      'change',
+      () => {
+        if (reduced.matches) finishPress(true)
+        schedule()
+      },
+      options
+    )
     surface.addEventListener(
       'webglcontextlost',
       () => setUnavailable(true),
@@ -120,11 +229,8 @@ export function BubbleLogo(props: { settings?: BubbleSettings }) {
           // Keyboard activation touches the center of the O.
           tap = { x: 0.5 - 1 / viewWidth, y: 0.5 }
         } else {
-          const rect = surface.getBoundingClientRect()
-          tap = {
-            x: (event.clientX - rect.left) / rect.width,
-            y: (rect.bottom - event.clientY) / rect.height,
-          }
+          if (suppressClick) return
+          tap = position(event)
         }
         schedule()
       },

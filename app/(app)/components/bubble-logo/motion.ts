@@ -1,4 +1,25 @@
 const gustInterval = 2.8
+const riseDuration = 3.75
+const stagger = 0.35
+export const flightDuration = riseDuration + stagger
+
+// Release the pair a little apart, then let the O replenish each one.
+export function sampleBubbleFlight(elapsed: number, flight: Float32Array) {
+  flight.fill(0)
+  if (elapsed >= flightDuration) return false
+  for (let i = 0; i < 2; i++) {
+    const age = elapsed - i * stagger
+    if (age <= 0 || age >= riseDuration) continue
+    const emergence = Math.max(0, Math.min(1, (age - 0.55) / 1.5))
+    const lift = age - 0.55 * (1 - Math.exp(-age / 0.55))
+    flight[i * 3] = 0.48 + 0.52 * emergence * emergence * (3 - 2 * emergence)
+    flight[i * 3 + 1] =
+      (1 - Math.exp(-lift * 2)) *
+      (0.2 * Math.sin(2.6 * age + i * 1.7) + (i ? 0.12 : -0.16))
+    flight[i * 3 + 2] = lift * (i ? 1.85 : 1.55)
+  }
+  return true
+}
 
 // Sample by time so pausing, dragging and resetting don't disturb the motion.
 // Return the lift and write the four deformation modes into the GPU buffer.

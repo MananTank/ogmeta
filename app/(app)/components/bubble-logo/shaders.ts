@@ -30,6 +30,9 @@ uniform float iridescence, hueShift, colorBands, filmFlow;
 uniform float filmTime, centerFlow, swirlSize, fineDetail;
 uniform float lightAngle, fillLight, reflectionBand, rimShade;
 uniform float bubbleSize, bubbleOrbit, bubbleDrift;
+uniform vec3 bubbleFlight[2];
+vec3 beadCenter, dropCenter;
+vec4 departingBead = vec4(0.), departingDrop = vec4(0.);
 out vec4 color;
 
 mat2 turn(float a) {
@@ -93,6 +96,26 @@ vec3 flex(vec3 q, vec4 wave) {
   return q;
 }
 
+vec4 releaseBubble(vec2 uv, vec3 origin, inout vec3 center, vec3 flight, float radius) {
+  if (flight.x == 0.) return vec4(0.);
+  vec3 away = center + vec3(flight.yz, 0.);
+  center = mix(origin, center, flight.x);
+  if (distance(uv, (view * away).xy) > 2.5 * radius) return vec4(0.);
+  return vec4(away, radius);
+}
+
+void placeSmallBubbles(vec2 uv) {
+  vec3 origin = vec3(-halfSpacing, 0., 0.);
+  origin -= .72 * min(wobble, 1.) * leftLetter(origin);
+  vec4 sway = drift * bubbleDrift;
+  mat2 orbit = turn(radians(bubbleOrbit));
+  vec2 offset = vec2(.06, -.06) * wobble;
+  beadCenter = origin + vec3(orbit * (vec2(-.885, .82 + .09 * sway.z) - offset), .12);
+  dropCenter = origin + vec3(orbit * (vec2(-.585 + .046 * sway.x, 1.01 + .085 * sway.w) - offset), .31);
+  departingBead = releaseBubble(uv, origin, beadCenter, bubbleFlight[0], .137 * bubbleSize);
+  departingDrop = releaseBubble(uv, origin, dropCenter, bubbleFlight[1], .071 * bubbleSize);
+}
+
 vec2 surface(vec3 p) {
   vec3 o = leftLetter(p);
   vec3 g = rightLetter(p);
@@ -100,16 +123,17 @@ vec2 surface(vec3 p) {
                                   flex(g, wobble * gWave * .78));
   if (bubbleSize == 0.) return vec2(letters, 1.);
 
-  // Let the pair ride the O's lift, leaving clearance for its wobble.
-  vec3 q = mix(p + vec3(halfSpacing, 0., 0.), o, .72 * min(wobble, 1.));
-  q.xy = turn(-radians(bubbleOrbit)) * q.xy + vec2(.06, -.06) * wobble;
-  vec4 sway = drift * bubbleDrift;
-  vec3 beadPos = q - vec3(-.885, .82 + .09 * sway.z, .12);
-  vec3 dropPos = q - vec3(-.585 + .046 * sway.x, 1.01 + .085 * sway.w, .31);
-  float bead = length(flex(beadPos, vec4(oWave.zw * wobble, 0., 0.))) - .137 * bubbleSize;
-  float drop = length(flex(dropPos, vec4(gWave.wz * wobble, 0., 0.))) - .071 * bubbleSize;
-  if (letters <= min(bead, drop)) return vec2(letters, 1.);
-  return vec2(min(bead, drop), (bead < drop ? .3 : .16) * bubbleSize);
+  vec4 beadWave = vec4(oWave.zw * wobble, 0., 0.);
+  vec4 dropWave = vec4(gWave.wz * wobble, 0., 0.);
+  float bead = length(flex(p - beadCenter, beadWave)) - .137 * bubbleSize;
+  float drop = length(flex(p - dropCenter, dropWave)) - .071 * bubbleSize;
+  if (departingBead.w > 0.)
+    bead = min(bead, length(flex(p - departingBead.xyz, beadWave)) - departingBead.w);
+  if (departingDrop.w > 0.)
+    drop = min(drop, length(flex(p - departingDrop.xyz, dropWave)) - departingDrop.w);
+  float d = weld(weld(letters, bead, .16 * bubbleSize), drop, .09 * bubbleSize);
+  float scale = letters <= min(bead, drop) ? 1. : (bead < drop ? .3 : .16) * bubbleSize;
+  return vec2(d, scale);
 }
 
 // Intersect the cursor ray with the letters' midplane (model z = 0).
@@ -296,6 +320,7 @@ void main() {
   mat3 yaw = mat3(cos(x), 0., -sin(x), 0., 1., 0., sin(x), 0., cos(x));
   mat3 pitch = mat3(1., 0., 0., 0., cos(y), sin(y), 0., -sin(y), cos(y));
   view = pitch * yaw;
+  if (bubbleSize > 0.) placeSmallBubbles(uv);
   // Cull once per orthographic ray, outside the march and normal samples.
   // Leave the trail out of picking so taps still reach the letters.
   if (!picking) {
@@ -313,7 +338,7 @@ void main() {
       else { beadB = sphere; break; }
     }
   }
-  bool hasTrail = sheet.w > 0. || beadA.w > 0.;
+  bool hasTrail = sheet.w > 0. || beadA.w > 0. || departingBead.w > 0. || departingDrop.w > 0.;
   if (!hasTrail && dot(uv, uv) > 6.25) { color = vec4(0.); return; }
   vec3 p = transpose(view) * vec3(uv, 2.5);
   vec3 ray = -transpose(view)[2];

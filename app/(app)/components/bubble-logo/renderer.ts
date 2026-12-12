@@ -1,4 +1,4 @@
-import { sampleBubble } from './motion'
+import { sampleBubble, sampleBubbleFlight } from './motion'
 import { type BubbleSettings, defaults } from './settings'
 import { fragment, maxTouches, vertex } from './shaders'
 import { createTrail, viewHeight, viewWidth } from './trail'
@@ -65,6 +65,8 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   let pending: Touch | null = null
   const pixel = new Uint8Array(4)
   const drift = gl.getUniformLocation(program, 'drift')
+  const bubbleFlight = gl.getUniformLocation(program, 'bubbleFlight[0]')
+  const flight = new Float32Array(6)
   const oWave = gl.getUniformLocation(program, 'oWave')
   const gWave = gl.getUniformLocation(program, 'gWave')
   const filmTime = gl.getUniformLocation(program, 'filmTime')
@@ -137,6 +139,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
         duration: settle * (0.9 + 0.2 * Math.random()),
         strength: 0.85 + 0.3 * Math.random(),
       }
+      return pixel[3] === 255
     },
     draw(width: number, time: number, now: number, reduced: boolean) {
       const height = Math.round((width * viewHeight) / viewWidth)
@@ -203,6 +206,8 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       }
       const left = sampleBubble(time, 0, leftWave)
       const right = sampleBubble(time, 1.95, rightWave)
+      const flying = sampleBubbleFlight(now - trail.flightStart, flight)
+      gl.uniform3fv(bubbleFlight, flight)
       // Share one deformation budget so repeated hits can't stack deep dents.
       let remaining = 1
       for (let i = touches.length - 1; i >= 0; i--) {
@@ -260,7 +265,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
         0.58 * Math.sin(0.64 * time) - 0.35 * left
       )
       gl.drawArrays(gl.TRIANGLES, 0, 3)
-      return touches.length > 0 || count > 0 || film.count > 0
+      return flying || touches.length > 0 || count > 0 || film.count > 0
     },
     dispose() {
       gl.deleteProgram(program)

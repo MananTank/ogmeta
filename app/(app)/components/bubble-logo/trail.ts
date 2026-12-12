@@ -1,4 +1,5 @@
 import { createFilm, type Point, releaseDelay } from './film'
+import { flightDuration } from './motion'
 
 // Preserve the original logo scale (2.12 scene units per CSS logo height).
 export const viewWidth = 2.12 * 2.25 * 1.6
@@ -37,8 +38,23 @@ export function createTrail() {
     })
   })
   let previous: Point | null = null
+  let held: Bubble | null = null
   let distance = 0
   let lastBirth = -Infinity
+  let flightStart = -Infinity
+
+  function spawned(now: number) {
+    if (now - flightStart >= flightDuration) flightStart = now
+    lastBirth = now
+  }
+
+  function makeRoom() {
+    if (bubbles.length + film.sections < maxBubbles) return true
+    const index = bubbles.findIndex((bubble) => bubble !== held)
+    if (index < 0) return false
+    bubbles.splice(index, 1)
+    return true
+  }
 
   function leave() {
     previous = null
@@ -50,6 +66,58 @@ export function createTrail() {
     spheres,
     film,
     leave,
+    get flightStart() {
+      return flightStart
+    },
+    burst(x: number, y: number, now: number) {
+      leave()
+      for (let i = -1; i <= 1; i++) {
+        if (!makeRoom()) break
+        if (i === -1) spawned(now)
+        bubbles.push({
+          x,
+          y,
+          vx: i * 1.65 + Math.random() - 0.5,
+          vy: (i === 0 ? 4.2 : 2.6) + Math.random(),
+          born: now,
+          updated: now,
+          radius: 0.045 + 0.045 * Math.random(),
+          lift: 1.1 + 0.45 * Math.random(),
+          phase: Math.random() * 2 * Math.PI,
+          pooled: false,
+        })
+      }
+    },
+    blow(x: number, y: number, age: number, now: number) {
+      if (!held) {
+        if (!makeRoom()) return
+        held = {
+          x,
+          y,
+          born: now,
+          updated: now,
+          radius: 0,
+          vx: 0,
+          vy: 0.5,
+          lift: 0.95,
+          phase: Math.random() * 2 * Math.PI,
+          pooled: true,
+        }
+        bubbles.push(held)
+        spawned(now)
+      }
+      // Hold the bottom of the growing film at the pointer. Buoyancy takes
+      // over from this exact position and radius when the pointer lifts.
+      held.radius = 0.045 + 0.76 * (1 - Math.exp(-0.46 * age))
+      held.x = x
+      held.y = Math.min(2.52 - held.radius, y + held.radius * 0.88)
+      held.born = held.updated = now
+    },
+    finishBlowing(cancelled: boolean) {
+      if (held && cancelled) bubbles.splice(bubbles.indexOf(held), 1)
+      held = null
+      leave()
+    },
     move(x: number, y: number, now: number) {
       const from = previous
       previous = { x, y, time: now }
@@ -74,6 +142,7 @@ export function createTrail() {
 
       distance += travel
       const fast = speed > 6.5 && distance >= 0.18
+      const sections = film.sections
       if (
         film.move(
           from,
@@ -85,7 +154,7 @@ export function createTrail() {
         )
       ) {
         distance = 0
-        lastBirth = now
+        if (film.sections > sections) spawned(now)
         return
       }
 
@@ -97,7 +166,7 @@ export function createTrail() {
         bubbles.length + film.sections >= slowTrailLimit
       )
         return
-      lastBirth = now
+      spawned(now)
       bubbles.push({
         x,
         y,
@@ -114,6 +183,8 @@ export function createTrail() {
     },
     sample(now: number, reduced: boolean) {
       if (reduced) {
+        held = null
+        flightStart = -Infinity
         bubbles.length = 0
         film.clear()
         leave()
@@ -131,7 +202,7 @@ export function createTrail() {
         b.vy *= drag
         const rise = 1 - Math.exp(-5 * age)
         const y = b.y + b.lift * (age - 0.12 * rise)
-        if (y > viewHeight / 2 + 0.45) continue
+        if (y > viewHeight / 2 + b.radius) continue
 
         bubbles[count] = b
         const sway = 0.16 * rise * Math.sin(b.phase + age * (2.2 + b.lift))
