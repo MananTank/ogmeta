@@ -1,0 +1,5 @@
+/* The collapsed icon is absolute, leaving its focus target with zero height. */
+.dialkit-panel-inner[data-collapsed='true'] .dialkit-folder-header-top {
+  height: 40px;
+  margin: -12px;
+}

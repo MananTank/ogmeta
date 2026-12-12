@@ -2,16 +2,21 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
+import dynamic from 'next/dynamic'
 import { useMemo } from 'react'
 import { URLInput } from '@/app/(app)/components/url-input'
 import { useURL } from '@/app/(app)/hooks/use-url'
-import { LogoMark } from '@/components/logo-mark'
-import { LogoShader } from '@/components/logo-shader'
 import { DEFAULT_URL } from '@/lib/constants'
 import { fetchDocumentMetadata } from '@/lib/og'
 import type { DocumentMetadata } from '@/lib/og-types'
 import { isValidUrl, normalizeUrlForFetch } from '@/lib/url'
+import { BubbleLogo } from './bubble-logo/bubble-logo'
 import { PlatformPreviews } from './previews/index'
+
+const HomeLogo =
+  process.env.NODE_ENV === 'development'
+    ? dynamic(() => import('./bubble-logo/controls'), { ssr: false })
+    : BubbleLogo
 
 export function App(props: { defaultURLData: DocumentMetadata | null }) {
   const { url, setUrl, isURLReady } = useURL()
@@ -52,10 +57,10 @@ export function App(props: { defaultURLData: DocumentMetadata | null }) {
 
   return (
     <main>
-      <div className="h-64" />
-
       <div className="isolate mx-auto flex items-center justify-center">
-        <LogoMark className="text-foreground h-36 w-auto" />
+        <div className="mt-[calc(50dvh-var(--logo-height)/2)] aspect-[2.25] h-(--logo-height) [--logo-height:min(14rem,44vw,32dvh)]">
+          <HomeLogo />
+        </div>
       </div>
 
       <div className="h-16" />
