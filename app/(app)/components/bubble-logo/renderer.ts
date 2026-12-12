@@ -8,6 +8,7 @@ const smallBubbleSettleSeconds = 1
 const reducedFlashSeconds = 0.2
 const attackSeconds = 0.065
 const crossfadeSeconds = 0.14
+const entranceSeconds = 1.64
 
 type Touch = {
   point: [number, number, number, number]
@@ -68,8 +69,10 @@ export function createRenderer(
   let pending: Touch | null = null
   const pixel = new Uint8Array(4)
   const drift = gl.getUniformLocation(program, 'drift')
-  const entrance = gl.getUniformLocation(program, 'entrance')
-  let entranceStart = options.entrance ? performance.now() / 1000 : null
+  const entranceProgress = gl.getUniformLocation(program, 'entranceProgress')
+  let entranceStart: number | undefined
+  let entering = options.entrance
+  if (!entering) gl.uniform1f(entranceProgress, 1)
   const bubbleFlight = gl.getUniformLocation(program, 'bubbleFlight[0]')
   const flight = new Float32Array(6)
   const oWave = gl.getUniformLocation(program, 'oWave')
@@ -107,7 +110,7 @@ export function createRenderer(
         fillLight: lighting.fillLight,
         reflectionBand: lighting.reflectionBand,
         rimShade: lighting.rimShade,
-        bubbleSize: smallBubbles.visible ? smallBubbles.size : 0,
+        maxBubbleSize: smallBubbles.visible ? smallBubbles.size : 0,
         bubbleOrbit: smallBubbles.orbit,
         bubbleDrift: smallBubbles.drift,
       }
@@ -225,24 +228,13 @@ export function createRenderer(
       }
       const left = sampleBubble(time, 0, leftWave)
       const right = sampleBubble(time, 1.95, rightWave)
-      if (entranceStart !== null) {
-        const age = now - entranceStart
-        if (reduced || age >= 1.18) {
-          gl.uniform4f(entrance, 0, 0, 0, 0)
-          entranceStart = null
-        } else {
-          // The O crests first and dips as the trailing g floats into the join.
-          const lead = 1 - smooth(age / 0.61)
-          const lag = 1 - smooth((age - 0.17) / 0.62)
-          const bob = smooth((age - 0.46) / 0.34) * smooth((1.18 - age) / 0.38)
-          gl.uniform4f(
-            entrance,
-            -0.16 * lead + 0.04 * bob,
-            0.82 * lead - 0.14 * bob,
-            0.22 * lag - 0.03 * bob,
-            -0.52 * lag + 0.12 * bob
-          )
-        }
+      if (entering) {
+        entranceStart ??= now
+        const progress = reduced
+          ? 1
+          : Math.min(1, Math.max(0, (now - entranceStart) / entranceSeconds))
+        gl.uniform1f(entranceProgress, progress)
+        entering = progress < 1
       }
       const flying = sampleBubbleFlight(
         now - trail.flightStart,
@@ -308,11 +300,7 @@ export function createRenderer(
       )
       gl.drawArrays(gl.TRIANGLES, 0, 3)
       return (
-        entranceStart !== null ||
-        flying ||
-        touches.length > 0 ||
-        count > 0 ||
-        film.count > 0
+        entering || flying || touches.length > 0 || count > 0 || film.count > 0
       )
     },
     dispose() {

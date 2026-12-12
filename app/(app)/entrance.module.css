@@ -6,25 +6,27 @@
 
   /* The renderer sizes the canvas on its first draw. The SVG is its fallback. */
   .home:where(:has(.hero canvas[width], .hero svg)) {
-    .hero:has(canvas),
-    .hero svg > :is(circle, path) {
-      animation: rise 1180ms backwards;
-    }
-
     .hero svg {
       overflow: visible;
     }
 
+    .hero svg > :is(circle, path) {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: inflateO 1345ms ease-in-out backwards;
+    }
+
     .hero svg > path {
-      animation-delay: 120ms;
+      animation-name: releaseG;
+      animation-delay: 90ms;
     }
 
     :is(.search, main > section, footer) {
-      animation: reveal 440ms cubic-bezier(0.22, 1, 0.36, 1) 760ms backwards;
+      animation: reveal 420ms cubic-bezier(0.22, 1, 0.36, 1) 1060ms backwards;
     }
 
     .search {
-      animation-delay: 650ms;
+      animation-delay: 960ms;
     }
   }
 
@@ -34,18 +36,39 @@
   }
 }
 
-/* Translation keeps the canvas and its pointer coordinates in the same space. */
-@keyframes rise {
+@keyframes inflateO {
   from {
-    transform: translateY(66dvh);
-    animation-timing-function: cubic-bezier(0.29, 0.36, 0.42, 1);
+    transform: translate(30%, 52%) scale(0.12);
   }
-  60% {
-    transform: translateY(-2.6dvh);
-    animation-timing-function: ease-in-out;
+  25% {
+    transform: translate(46%, -10%) scale(1.4);
   }
-  to {
-    transform: translateY(0);
+  30% {
+    transform: translate(40%, -6%) scale(1.42, 1.29);
+  }
+  48% {
+    transform: translate(-3%, 3%) scale(0.99, 0.91);
+  }
+  69% {
+    transform: translate(1%, -1%) scale(0.99, 1.03);
+  }
+}
+
+@keyframes releaseG {
+  from,
+  25% {
+    transform: translate(-54%, -10%) scale(0.08);
+    opacity: 0;
+  }
+  35% {
+    transform: translate(-13%, -10%) scale(0.68, 0.53);
+    opacity: 1;
+  }
+  44% {
+    transform: translate(3%, -5%) rotate(-5deg) scale(1, 1.1);
+  }
+  66% {
+    transform: translate(-1%, 2%) rotate(1.5deg) scale(1.01, 0.97);
   }
 }
 

@@ -25,12 +25,14 @@ uniform int touchCount;
 uniform vec4 contacts[${maxTouches}]; // Model-space point and interaction scale.
 uniform vec4 pulses[${maxTouches}];   // Dent depth, wave radius, wave height and glint.
 uniform vec4 drift, oWave, gWave;
-uniform vec4 entrance; // O and g offsets, in scene units.
+uniform float entranceProgress;
+vec4 entrance = vec4(0.); // O and g offsets, in scene units.
 uniform float centerOpacity, edgeOpacity, highlights, wobble;
 uniform float iridescence, hueShift, colorBands, filmFlow;
 uniform float filmTime, centerFlow, swirlSize, fineDetail;
 uniform float lightAngle, fillLight, reflectionBand, rimShade;
-uniform float bubbleSize, bubbleOrbit, bubbleDrift;
+uniform float maxBubbleSize, bubbleOrbit, bubbleDrift;
+float bubbleSize;
 uniform vec3 bubbleFlight[2];
 vec3 beadCenter, dropCenter;
 vec4 departingBead = vec4(0.), departingDrop = vec4(0.);
@@ -71,8 +73,7 @@ float bowlDistance(vec3 p) {
   return length(bulb * vec3(.79, 1., 1.035)) - .634;
 }
 
-float lettersDistance(float o, vec3 p) {
-  float bowl = bowlDistance(p);
+float gDistance(vec3 p, float bowl) {
   vec3 neck = p - vec3(.595, 0., 0.);
   neck.y -= clamp(neck.y, -.29, .6);
   float stem = length(neck) - .394;
@@ -81,9 +82,7 @@ float lettersDistance(float o, vec3 p) {
   float bend = q.x < 0. ? length(vec2(min(q.x + .89, 0.), q.y + .372))
              : q.y < 0. ? abs(length(q) - .372) : length(q - vec2(.372, 0.));
   float tail = length(vec2(bend, p.z * .91)) - .338;
-  // Only the bowl joins the O. Keep the notch and tail clear.
-  float g = weld(weld(bowl, stem, .285), tail, .136);
-  return min(g, weld(o, bowl, contactWidth()));
+  return weld(weld(bowl, stem, .285), tail, .136);
 }
 
 vec3 flex(vec3 q, vec4 wave) {
@@ -97,6 +96,75 @@ vec3 flex(vec3 q, vec4 wave) {
   q.x += .105 * wave.y * q.y + .09 * wave.z * (q.y * q.y - .25);
   q.y += .095 * wave.w * (q.x * q.x - .25);
   return q;
+}
+
+// Blow: inflate the O at the mouth, then transfer the excess into the g.
+const vec2 nozzle = vec2(-.46, -1.19);
+vec2 radii, squeeze;
+float joinWidth, lettering;
+mat2 tilt;
+vec4 stem;
+vec3 remnant;
+
+float pulse(float a, float peak, float b) {
+  return smoothstep(a, peak, entranceProgress) * (1. - smoothstep(peak, b, entranceProgress));
+}
+
+void inflateLetters() {
+  float t = entranceProgress;
+  float inflate = smoothstep(0., .25, t);
+  float breath = mix(inflate, sqrt(inflate), .6);
+  float windup = pulse(.16, .27, .39);
+  float transfer = smoothstep(.26, .53, t);
+  float bulge = pulse(.25, .39, .54);
+  float launch = pulse(.38, .54, .71);
+  float rebound = pulse(.54, .71, .86);
+  float kick = launch - .32 * rebound;
+  radii.x = .13 + 1.27 * breath - .4 * transfer - .05 * kick;
+  radii.y = .04 + .96 * transfer + .05 * kick;
+  squeeze.x = 1. + .09 * pulse(0., .12, .23) - .05 * windup + .07 * bulge - .045 * kick;
+  squeeze.y = 1. - .13 * bulge + .065 * pulse(.4, .56, .72) - .025 * rebound;
+
+  vec2 axis = normalize(vec2(.24, 1.));
+  float pull = smoothstep(.15, .31, t);
+  float release = smoothstep(.25, .44, t);
+  vec2 center = nozzle + axis * (.94 * radii.x * squeeze.x + .32 * pull);
+  vec2 settled = mix(vec2(-.08, .18), vec2(-halfSpacing, 0.), transfer);
+  center = mix(center, settled, release) - vec2(.045, .07) * kick;
+
+  float gap = .8 * (radii.x + radii.y) * smoothstep(.19, .385, t);
+  gap = mix(gap, 2. * halfSpacing, smoothstep(.335, .54, t)) + .09 * kick;
+  float lift = .13 * bulge + .17 * kick;
+  entrance.xy = center + vec2(halfSpacing, 0.);
+  entrance.zw = center + vec2(gap - halfSpacing, lift);
+  // Cancel idle drift while the film is still attached.
+  entrance.xy -= vec2(.04 * drift.z, .114 * drift.x) * (1. - release);
+  entrance.zw -= vec2(-.035 * drift.z, .097 * drift.y) * (1. - release);
+  joinWidth = .1 + .13 * breath + .24 * bulge + .15 * launch;
+  tilt = turn(-.14 * bulge + .085 * kick);
+  lettering = smoothstep(.34, .55, t);
+
+  float pinch = smoothstep(.21, .295, t);
+  float retract = smoothstep(.28, .37, t);
+  stem = vec4(axis, .12 + .56 * pull, .105 * (1. - pinch));
+  remnant = vec3(nozzle - vec2(.08, .19) * retract, .09 * (1. - retract));
+}
+
+float inflatingDistance(vec3 p, vec3 o, vec3 g) {
+  o.xy *= vec2(squeeze.x, 1. / squeeze.x);
+  g.xy = tilt * g.xy * vec2(squeeze.y, 1. / squeeze.y);
+  g /= radii.y;
+  float right = mix(length(g) - 1., gDistance(g, bowlDistance(g)), lettering) * radii.y;
+  float d = weld(length(o) - radii.x, right, joinWidth);
+  if (remnant.z > 0.) {
+    vec3 q = p - vec3(nozzle, 0.);
+    float h = clamp(dot(q.xy, stem.xy), 0., stem.z);
+    float thread = length(q - vec3(stem.xy * h, 0.)) - stem.w;
+    float bead = length(p - vec3(remnant.xy, 0.)) - remnant.z;
+    if (stem.w > .001) d = weld(d, thread, 2.4 * stem.w);
+    d = weld(d, bead, .85 * remnant.z);
+  }
+  return d;
 }
 
 vec4 releaseBubble(vec2 uv, vec3 origin, inout vec3 center, vec3 flight, float radius) {
@@ -119,11 +187,10 @@ void placeSmallBubbles(vec2 uv) {
   departingDrop = releaseBubble(uv, origin, dropCenter, bubbleFlight[1], .071 * bubbleSize);
 }
 
-vec2 surface(vec3 p) {
-  vec3 o = leftLetter(p);
-  vec3 g = rightLetter(p);
-  float letters = lettersDistance(length(flex(o, wobble * oWave)) - 1.,
-                                  flex(g, wobble * gWave * .78));
+vec2 settledSurface(vec3 p, vec3 o, vec3 g) {
+  // Only the bowl joins the O. Keep the notch and tail clear.
+  float bowl = bowlDistance(g);
+  float letters = min(gDistance(g, bowl), weld(length(o) - 1., bowl, contactWidth()));
   if (bubbleSize == 0.) return vec2(letters, 1.);
 
   vec4 beadWave = vec4(oWave.zw * wobble, 0., 0.);
@@ -137,6 +204,17 @@ vec2 surface(vec3 p) {
   float d = weld(weld(letters, bead, .16 * bubbleSize), drop, .09 * bubbleSize);
   float scale = letters <= min(bead, drop) ? 1. : (bead < drop ? .3 : .16) * bubbleSize;
   return vec2(d, scale);
+}
+
+vec2 surface(vec3 p) {
+  vec3 o = flex(leftLetter(p), wobble * oWave);
+  vec3 g = flex(rightLetter(p), wobble * gWave * .78);
+  if (entranceProgress >= .86) return settledSurface(p, o, g);
+  float forming = inflatingDistance(p, o, g);
+  if (entranceProgress < .7) return vec2(forming, 1.);
+  vec2 settled = settledSurface(p, o, g);
+  settled.x = mix(forming, settled.x, smoothstep(.7, .86, entranceProgress));
+  return settled;
 }
 
 // Intersect the cursor ray with the letters' midplane (model z = 0).
@@ -322,6 +400,8 @@ void main() {
   mat3 yaw = mat3(cos(x), 0., -sin(x), 0., 1., 0., sin(x), 0., cos(x));
   mat3 pitch = mat3(1., 0., 0., 0., cos(y), sin(y), 0., -sin(y), cos(y));
   view = pitch * yaw;
+  if (entranceProgress < .86) inflateLetters();
+  bubbleSize = maxBubbleSize * clamp((entranceProgress - .8) / .16, 0., 1.);
   if (bubbleSize > 0.) placeSmallBubbles(uv);
   // Cull once per orthographic ray, outside the march and normal samples.
   // Leave the trail out of picking so taps still reach the letters.
@@ -341,8 +421,7 @@ void main() {
     }
   }
   bool hasTrail = sheet.w > 0. || beadA.w > 0. || departingBead.w > 0. || departingDrop.w > 0.;
-  vec2 local = uv - (uv.x < 0. ? entrance.xy : entrance.zw);
-  if (!hasTrail && dot(local, local) > 6.25) { color = vec4(0.); return; }
+  if (!hasTrail && dot(uv, uv) > 6.25) { color = vec4(0.); return; }
   vec3 p = transpose(view) * vec3(uv, 2.5);
   vec3 ray = -transpose(view)[2];
   color = trace(p, ray);
