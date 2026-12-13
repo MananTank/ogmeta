@@ -19,7 +19,8 @@ uniform int filmCount;
 uniform vec3 filmSamples[${maxFilmSamples}];
 uniform vec4 filmBounds;
 vec4 sheet = vec4(0.);
-vec4 beadA = vec4(0.), beadB = vec4(0.);
+vec4 nearbyBubbles[${maxBubbles}];
+int nearbyCount = 0;
 mat3 view;
 uniform int touchCount;
 uniform vec4 contacts[${maxTouches}]; // Model-space point and interaction scale.
@@ -262,8 +263,9 @@ float dist(vec3 p) {
     d += contact.w * (dent - ripple);
   }
   if (sheet.w > 0.) d = joinBubble(d, p, sheet);
-  if (beadA.w > 0.) d = joinBubble(d, p, beadA);
-  if (beadB.w > 0.) d = joinBubble(d, p, beadB);
+  for (int i = 0; i < nearbyCount; i++) {
+    d = joinBubble(d, p, nearbyBubbles[i]);
+  }
   return d;
 }
 
@@ -415,12 +417,11 @@ void main() {
       vec2 delta = uv - bead.xy;
       float reach = 2.2 * bead.z;
       if (dot(delta, delta) >= reach * reach) continue;
-      vec4 sphere = onLogoPlane(bead.xy, bead.z);
-      if (beadA.w == 0.) beadA = sphere;
-      else { beadB = sphere; break; }
+      // Overlapping weld regions don't guarantee a hit. Keep every candidate.
+      nearbyBubbles[nearbyCount++] = onLogoPlane(bead.xy, bead.z);
     }
   }
-  bool hasTrail = sheet.w > 0. || beadA.w > 0. || departingBead.w > 0. || departingDrop.w > 0.;
+  bool hasTrail = sheet.w > 0. || nearbyCount > 0 || departingBead.w > 0. || departingDrop.w > 0.;
   if (!hasTrail && dot(uv, uv) > 6.25) { color = vec4(0.); return; }
   vec3 p = transpose(view) * vec3(uv, 2.5);
   vec3 ray = -transpose(view)[2];
